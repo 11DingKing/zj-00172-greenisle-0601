@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>海岛植被恢复养护管理系统</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: #f0f7f0;
+        color: #1a3a1a;
+      }
+      .header {
+        background: linear-gradient(135deg, #1e5631, #2d7a47);
+        color: #fff;
+        padding: 18px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .header h1 {
+        font-size: 22px;
+      }
+      .header .stats-mini {
+        display: flex;
+        gap: 18px;
+        font-size: 13px;
+      }
+      .header .stats-mini .item {
+        background: rgba(255, 255, 255, 0.15);
+        padding: 6px 14px;
+        border-radius: 6px;
+      }
+      .nav {
+        background: #fff;
+        border-bottom: 1px solid #d4e8d4;
+        padding: 0 30px;
+        display: flex;
+        gap: 4px;
+      }
+      .nav button {
+        background: none;
+        border: none;
+        padding: 14px 22px;
+        cursor: pointer;
+        font-size: 14px;
+        color: #446644;
+        border-bottom: 3px solid transparent;
+        transition: all 0.2s;
+      }
+      .nav button:hover {
+        background: #f0f7f0;
+        color: #1e5631;
+      }
+      .nav button.active {
+        color: #1e5631;
+        border-bottom-color: #2d7a47;
+        font-weight: 600;
+      }
+      .container {
+        padding: 24px 30px;
+      }
+      .page {
+        display: none;
+      }
+      .page.active {
+        display: block;
+      }
+      .stat-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .stat-card {
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        border-left: 4px solid #2d7a47;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      }
+      .stat-card .label {
+        font-size: 13px;
+        color: #668866;
+        margin-bottom: 6px;
+      }
+      .stat-card .value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #1e5631;
+      }
+      .stat-card.warn {
+        border-left-color: #d48806;
+      }
+      .stat-card.warn .value {
+        color: #b37400;
+      }
+      .stat-card.danger {
+        border-left-color: #cf1322;
+      }
+      .stat-card.danger .value {
+        color: #a8071a;
+      }
+      .section {
+        background: #fff;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      }
+      .section h2 {
+        font-size: 16px;
+        margin-bottom: 16px;
+        color: #1e5631;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #e8f0e8;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .btn {
+        background: #2d7a47;
+        color: #fff;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: background 0.2s;
+      }
+      .btn:hover {
+        background: #1e5631;
+      }
+      .btn-sm {
+        padding: 5px 12px;
+        font-size: 12px;
+      }
+      .btn-warning {
+        background: #d48806;
+      }
+      .btn-warning:hover {
+        background: #b37400;
+      }
+      .btn-danger {
+        background: #cf1322;
+      }
+      .btn-danger:hover {
+        background: #a8071a;
+      }
+      .btn-secondary {
+        background: #8c8c8c;
+      }
+      .btn-secondary:hover {
+        background: #595959;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid #eef5ee;
+      }
+      th {
+        background: #f6faf6;
+        color: #1e5631;
+        font-weight: 600;
+      }
+      tr:hover {
+        background: #fafcfa;
+      }
+      .tag {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .tag-green {
+        background: #e6f7ec;
+        color: #1e5631;
+      }
+      .tag-blue {
+        background: #e6f0ff;
+        color: #1849a9;
+      }
+      .tag-orange {
+        background: #fff3e0;
+        color: #b37400;
+      }
+      .tag-red {
+        background: #ffe8e8;
+        color: #a8071a;
+      }
+      .tag-gray {
+        background: #f0f0f0;
+        color: #595959;
+      }
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.5);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+      }
+      .modal.active {
+        display: flex;
+      }
+      .modal-content {
+        background: #fff;
+        padding: 24px;
+        border-radius: 10px;
+        min-width: 480px;
+        max-width: 640px;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+      .modal-content h3 {
+        font-size: 17px;
+        margin-bottom: 16px;
+        color: #1e5631;
+      }
+      .form-group {
+        margin-bottom: 14px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 5px;
+        color: #446644;
+        font-weight: 500;
+      }
+      .form-group input,
+      .form-group select,
+      .form-group textarea {
+        width: 100%;
+        padding: 8px 12px;
+        border: 1px solid #d4e8d4;
+        border-radius: 6px;
+        font-size: 13px;
+        font-family: inherit;
+      }
+      .form-group input:focus,
+      .form-group select:focus,
+      .form-group textarea:focus {
+        outline: none;
+        border-color: #2d7a47;
+      }
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid #eef5ee;
+      }
+      .warnings {
+        background: #fff3e0;
+        border: 1px solid #ffe0b2;
+        border-radius: 8px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
+      }
+      .warnings h3 {
+        font-size: 14px;
+        color: #b37400;
+        margin-bottom: 8px;
+      }
+      .warnings ul {
+        padding-left: 18px;
+        font-size: 13px;
+        color: #8a6500;
+      }
+      .chart-container {
+        position: relative;
+        height: 240px;
+        background: #fafcfa;
+        border-radius: 6px;
+        padding: 10px;
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 6px;
+        font-size: 12px;
+      }
+      .bar-label {
+        width: 110px;
+        color: #446644;
+        flex-shrink: 0;
+      }
+      .bar-track {
+        flex: 1;
+        height: 20px;
+        background: #eef5ee;
+        border-radius: 4px;
+        overflow: hidden;
+        position: relative;
+      }
+      .bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4caf50, #2d7a47);
+        border-radius: 4px;
+        transition: width 0.5s;
+      }
+      .bar-fill.warn {
+        background: linear-gradient(90deg, #ffa940, #d48806);
+      }
+      .bar-fill.danger {
+        background: linear-gradient(90deg, #ff7875, #cf1322);
+      }
+      .bar-text {
+        position: absolute;
+        right: 6px;
+        top: 0;
+        line-height: 20px;
+        font-size: 11px;
+        color: #1a3a1a;
+        font-weight: 600;
+      }
+      .empty {
+        text-align: center;
+        padding: 30px;
+        color: #88aa88;
+        font-size: 13px;
+      }
+      .detail-row {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        padding: 6px 0;
+        border-bottom: 1px dashed #eef5ee;
+        font-size: 13px;
+      }
+      .detail-row .k {
+        color: #668866;
+      }
+      .detail-row .v {
+        color: #1a3a1a;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #e8f0e8;
+      }
+      .tabs button {
+        background: none;
+        border: none;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 13px;
+        color: #668866;
+        border-bottom: 2px solid transparent;
+      }
+      .tabs button.active {
+        color: #1e5631;
+        border-bottom-color: #2d7a47;
+        font-weight: 600;
+      }
+      .tab-pane {
+        display: none;
+      }
+      .tab-pane.active {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1>🌿 海岛植被恢复养护管理系统</h1>
+      <div class="stats-mini" id="headerStats"></div>
+    </div>
+
+    <div class="nav">
+      <button class="active" data-page="dashboard">📊 总览</button>
+      <button data-page="areas">🗺️ 养护片区</button>
+      <button data-page="tasks">🌱 恢复任务</button>
+      <button data-page="maintenance">🛠️ 养护作业</button>
+      <button data-page="typhoon">🌀 台风损毁</button>
+      <button data-page="warnings">⚠️ 预警监控</button>
+    </div>
+
+    <div class="container">
+      <div class="page active" id="page-dashboard">
+        <div class="stat-cards" id="statCards"></div>
+        <div class="section">
+          <h2>各片区指标对比</h2>
+          <div id="areaBars"></div>
+        </div>
+        <div class="section">
+          <h2>养护作业类型分布</h2>
+          <div id="opsSummary"></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-areas">
+        <div class="section">
+          <h2>
+            养护片区列表
+            <button class="btn" onclick="openAreaModal()">+ 新增片区</button>
+          </h2>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>片区名称</th>
+                <th>坡向</th>
+                <th>土壤条件</th>
+                <th>适生树种</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="areasTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-tasks">
+        <div class="section">
+          <h2>
+            恢复任务列表
+            <button class="btn" onclick="openTaskModal()">+ 下达任务</button>
+          </h2>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>片区</th>
+                <th>苗木种类</th>
+                <th>数量</th>
+                <th>栽种日期</th>
+                <th>养护队</th>
+                <th>状态</th>
+                <th>类型</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tasksTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-maintenance">
+        <div class="section">
+          <h2>
+            养护作业记录
+            <button class="btn" onclick="openOpModal()">+ 登记作业</button>
+          </h2>
+          <div style="margin-bottom: 12px">
+            <select
+              id="filterArea"
+              onchange="loadMaintenance()"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                border: 1px solid #d4e8d4;
+                font-size: 13px;
+              "
+            >
+              <option value="">全部片区</option>
+            </select>
+            <select
+              id="filterType"
+              onchange="loadMaintenance()"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                border: 1px solid #d4e8d4;
+                font-size: 13px;
+                margin-left: 8px;
+              "
+            >
+              <option value="">全部类型</option>
+              <option>浇灌</option>
+              <option>施肥</option>
+              <option>病虫害防治</option>
+              <option>除草</option>
+            </select>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>片区</th>
+                <th>作业类型</th>
+                <th>用工数</th>
+                <th>用料</th>
+                <th>作业日期</th>
+                <th>备注</th>
+              </tr>
+            </thead>
+            <tbody id="opsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-typhoon">
+        <div class="section">
+          <h2>
+            台风损毁台账
+            <button class="btn" onclick="openDamageModal()">+ 登记损毁</button>
+          </h2>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>片区</th>
+                <th>台风名称</th>
+                <th>损毁类型</th>
+                <th>数量</th>
+                <th>损毁日期</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="damagesTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-warnings">
+        <div class="section">
+          <h2>养护作业频次预警片区</h2>
+          <div id="lowFreqList"></div>
+        </div>
+        <div class="section">
+          <h2>各片区详细指标</h2>
+          <div id="areaStatsTable"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="areaModal">
+      <div class="modal-content">
+        <h3 id="areaModalTitle">新增养护片区</h3>
+        <input type="hidden" id="areaId" />
+        <div class="form-group">
+          <label>片区名称</label><input id="areaName" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>坡向</label>
+            <select id="areaSlope">
+              <option>东坡</option>
+              <option>南坡</option>
+              <option>西坡</option>
+              <option>北坡</option>
+              <option>东南坡</option>
+              <option>西南坡</option>
+              <option>东北坡</option>
+              <option>西北坡</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>土壤条件</label
+            ><input id="areaSoil" placeholder="如：砂质壤土，排水良好" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>适生树种</label
+          ><input id="areaSpecies" placeholder="如：木麻黄、台湾相思" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal('areaModal')">
+            取消
+          </button>
+          <button class="btn" onclick="saveArea()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="taskModal">
+      <div class="modal-content">
+        <h3>下达恢复任务</h3>
+        <div class="form-group">
+          <label>片区</label
+          ><select id="taskArea"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>苗木种类</label
+            ><input id="taskSpecies" placeholder="如：木麻黄" />
+          </div>
+          <div class="form-group">
+            <label>数量（株）</label><input type="number" id="taskQty" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>栽种日期</label><input type="date" id="taskDate" />
+          </div>
+          <div class="form-group">
+            <label>养护队</label
+            ><input id="taskTeam" placeholder="如：海鹰养护队" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>成活率阈值（%）</label
+            ><input type="number" id="taskThreshold" value="85" />
+          </div>
+          <div class="form-group">
+            <label>是否补植任务</label>
+            <select id="taskReplant">
+              <option value="0">否（原始任务）</option>
+              <option value="1">是（补植任务）</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" id="parentTaskGroup" style="display: none">
+          <label>关联原任务ID</label><input type="number" id="taskParentId" />
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal('taskModal')">
+            取消
+          </button>
+          <button class="btn" onclick="saveTask()">下达</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="obsModal">
+      <div class="modal-content">
+        <h3 id="obsModalTitle">成活率观测记录</h3>
+        <div id="obsDetail"></div>
+        <hr
+          style="margin: 14px 0; border: none; border-top: 1px solid #eef5ee"
+        />
+        <h4 style="font-size: 14px; color: #1e5631; margin-bottom: 10px">
+          回填本月成活率
+        </h4>
+        <input type="hidden" id="obsTaskId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>观测日期</label><input type="date" id="obsDate" />
+          </div>
+          <div class="form-group">
+            <label>成活率（%）</label
+            ><input type="number" id="obsRate" step="0.1" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>备注</label><textarea id="obsNote" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal('obsModal')">
+            关闭
+          </button>
+          <button class="btn" onclick="saveObservation()">提交观测</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="opModal">
+      <div class="modal-content">
+        <h3>登记养护作业</h3>
+        <div class="form-group">
+          <label>片区</label
+          ><select id="opArea"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>作业类型</label>
+            <select id="opType">
+              <option>浇灌</option>
+              <option>施肥</option>
+              <option>病虫害防治</option>
+              <option>除草</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>用工数（人）</label
+            ><input type="number" id="opLabor" value="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>用料</label
+          ><input id="opMaterials" placeholder="如：复合肥80kg、洒水车2台" />
+        </div>
+        <div class="form-group">
+          <label>作业日期</label><input type="date" id="opDate" />
+        </div>
+        <div class="form-group">
+          <label>备注</label><textarea id="opNote" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal('opModal')">
+            取消
+          </button>
+          <button class="btn" onclick="saveOp()">登记</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="damageModal">
+      <div class="modal-content">
+        <h3>登记台风损毁</h3>
+        <div class="form-group">
+          <label>片区</label
+          ><select id="damageArea"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>台风名称</label
+            ><input id="damageTyphoon" placeholder="如：2026年台风XX" />
+          </div>
+          <div class="form-group">
+            <label>损毁类型</label
+            ><select id="damageType">
+              <option>倒伏</option>
+              <option>枯死</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>数量（株）</label><input type="number" id="damageQty" />
+          </div>
+          <div class="form-group">
+            <label>损毁日期</label><input type="date" id="damageDate" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>处理状态</label>
+          <select id="damageStatus">
+            <option>待处理</option>
+            <option>已清理</option>
+            <option>已复栽</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>备注</label><textarea id="damageNote" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-secondary" onclick="closeModal('damageModal')">
+            取消
+          </button>
+          <button class="btn" onclick="saveDamage()">登记</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="replantModal">
+      <div class="modal-content">
+        <h3>安排复栽任务</h3>
+        <input type="hidden" id="replantDamageId" />
+        <div id="replantDamageInfo"></div>
+        <div class="form-group">
+          <label>苗木种类</label><input id="replantSpecies" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>栽种日期</label><input type="date" id="replantDate" />
+          </div>
+          <div class="form-group">
+            <label>养护队</label><input id="replantTeam" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('replantModal')"
+          >
+            取消
+          </button>
+          <button class="btn" onclick="saveReplant()">确认复栽</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const API = "/api";
+
+      async function api(url, opts = {}) {
+        const res = await fetch(API + url, {
+          headers: { "Content-Type": "application/json" },
+          ...opts,
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+        });
+        return res.json();
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add("active");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("active");
+      }
+      function statusTag(s) {
+        const map = {
+          进行中: "tag-blue",
+          观测中: "tag-orange",
+          已完成: "tag-green",
+          待处理: "tag-red",
+          已清理: "tag-gray",
+          已复栽: "tag-green",
+        };
+        return `<span class="tag ${map[s] || "tag-gray"}">${s}</span>`;
+      }
+
+      document.querySelectorAll(".nav button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".nav button")
+            .forEach((b) => b.classList.remove("active"));
+          document
+            .querySelectorAll(".page")
+            .forEach((p) => p.classList.remove("active"));
+          btn.classList.add("active");
+          document
+            .getElementById("page-" + btn.dataset.page)
+            .classList.add("active");
+          if (btn.dataset.page === "warnings") loadWarnings();
+        });
+      });
+
+      document.getElementById("taskReplant").addEventListener("change", (e) => {
+        document.getElementById("parentTaskGroup").style.display =
+          e.target.value === "1" ? "block" : "none";
+      });
+
+      async function loadHeader() {
+        const d = await api("/stats/overview");
+        document.getElementById("headerStats").innerHTML = `
+    <div class="item">片区 ${d.total_areas}</div>
+    <div class="item">任务 ${d.total_tasks}</div>
+    <div class="item">栽种 ${d.total_planted.toLocaleString()}株</div>
+    <div class="item">待处理损毁 ${d.pending_damages}</div>
+  `;
+      }
+
+      async function loadDashboard() {
+        const d = await api("/stats/overview");
+        document.getElementById("statCards").innerHTML = `
+    <div class="stat-card"><div class="label">养护片区总数</div><div class="value">${d.total_areas}</div></div>
+    <div class="stat-card"><div class="label">累计栽种株数</div><div class="value">${d.total_planted.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="label">恢复任务总数</div><div class="value">${d.total_tasks}</div></div>
+    <div class="stat-card"><div class="label">养护作业次数</div><div class="value">${d.total_operations}</div></div>
+    <div class="stat-card warn"><div class="label">损毁记录总数</div><div class="value">${d.total_damages}</div></div>
+    <div class="stat-card danger"><div class="label">待处理损毁</div><div class="value">${d.pending_damages}</div></div>
+  `;
+
+        const areaStats = await api("/stats/areas");
+        const bars = areaStats
+          .map((a) => {
+            const rate = a.average_survival || 0;
+            const cls = rate >= 90 ? "" : rate >= 80 ? "warn" : "danger";
+            return `
+      <div class="bar-row">
+        <div class="bar-label" title="${a.name}">${a.name.length > 9 ? a.name.slice(0, 9) + "…" : a.name}</div>
+        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${rate}%"></div><div class="bar-text">${rate ? rate + "%" : "-"}</div></div>
+      </div>
+    `;
+          })
+          .join("");
+        document.getElementById("areaBars").innerHTML =
+          `<div style="font-size:13px;color:#446644;margin-bottom:8px;">各片区平均成活率（最新观测）</div>` +
+          bars;
+
+        const ops = await api("/stats/operations-summary");
+        const typeColors = {
+          浇灌: "#1890ff",
+          施肥: "#52c41a",
+          病虫害防治: "#faad14",
+          除草: "#722ed1",
+        };
+        const total = ops.by_type.reduce((s, t) => s + t.count, 0) || 1;
+        document.getElementById("opsSummary").innerHTML = `
+    <div style="display:flex;gap:30px;flex-wrap:wrap;">
+      ${ops.by_type
+        .map(
+          (t) => `
+        <div style="text-align:center;">
+          <div style="font-size:32px;font-weight:700;color:${typeColors[t.operation_type] || "#2d7a47"};">${t.count}</div>
+          <div style="font-size:12px;color:#668866;">${t.operation_type}</div>
+          <div style="font-size:11px;color:#99bb99;">${Math.round((t.count / total) * 100)}% · 用工${t.total_labor}人</div>
+        </div>
+      `,
+        )
+        .join("")}
+    </div>
+  `;
+      }
+
+      async function loadAreas() {
+        const areas = await api("/areas");
+        document.getElementById("areasTable").innerHTML = areas.length
+          ? areas
+              .map(
+                (a) => `
+    <tr>
+      <td>${a.id}</td><td><b>${a.name}</b></td><td>${a.slope_aspect}</td>
+      <td>${a.soil_condition}</td><td>${a.suitable_species}</td>
+      <td>
+        <button class="btn btn-sm" onclick="editArea(${a.id})">编辑</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteArea(${a.id})">删除</button>
+      </td>
+    </tr>
+  `,
+              )
+              .join("")
+          : `<tr><td colspan="6" class="empty">暂无数据</td></tr>`;
+
+        const selects = ["filterArea", "taskArea", "opArea", "damageArea"];
+        selects.forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const firstOption = el.querySelector("option");
+          el.innerHTML = "";
+          if (firstOption && firstOption.value === "")
+            el.appendChild(firstOption);
+          areas.forEach((a) => {
+            const o = document.createElement("option");
+            o.value = a.id;
+            o.textContent = a.name;
+            el.appendChild(o);
+          });
+        });
+      }
+
+      function openAreaModal() {
+        document.getElementById("areaModalTitle").textContent = "新增养护片区";
+        document.getElementById("areaId").value = "";
+        ["areaName", "areaSoil", "areaSpecies"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        openModal("areaModal");
+      }
+
+      async function editArea(id) {
+        const a = await api("/areas/" + id);
+        document.getElementById("areaModalTitle").textContent = "编辑养护片区";
+        document.getElementById("areaId").value = a.id;
+        document.getElementById("areaName").value = a.name;
+        document.getElementById("areaSlope").value = a.slope_aspect;
+        document.getElementById("areaSoil").value = a.soil_condition;
+        document.getElementById("areaSpecies").value = a.suitable_species;
+        openModal("areaModal");
+      }
+
+      async function saveArea() {
+        const id = document.getElementById("areaId").value;
+        const body = {
+          name: document.getElementById("areaName").value.trim(),
+          slope_aspect: document.getElementById("areaSlope").value,
+          soil_condition: document.getElementById("areaSoil").value.trim(),
+          suitable_species: document.getElementById("areaSpecies").value.trim(),
+        };
+        if (!body.name) return alert("请填写片区名称");
+        if (id) await api("/areas/" + id, { method: "PUT", body });
+        else await api("/areas", { method: "POST", body });
+        closeModal("areaModal");
+        loadAreas();
+        loadDashboard();
+      }
+
+      async function deleteArea(id) {
+        if (!confirm("确定删除该片区？关联数据将一并删除。")) return;
+        await api("/areas/" + id, { method: "DELETE" });
+        loadAreas();
+        loadDashboard();
+      }
+
+      function openTaskModal() {
+        document.getElementById("taskDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        openModal("taskModal");
+      }
+
+      async function saveTask() {
+        const body = {
+          area_id: parseInt(document.getElementById("taskArea").value),
+          tree_species: document.getElementById("taskSpecies").value.trim(),
+          quantity: parseInt(document.getElementById("taskQty").value),
+          plant_date: document.getElementById("taskDate").value,
+          maintenance_team: document.getElementById("taskTeam").value.trim(),
+          survival_threshold:
+            parseFloat(document.getElementById("taskThreshold").value) || 85,
+          is_replant: parseInt(document.getElementById("taskReplant").value),
+          parent_task_id:
+            parseInt(document.getElementById("taskParentId").value) || null,
+        };
+        if (
+          !body.area_id ||
+          !body.tree_species ||
+          !body.quantity ||
+          !body.plant_date ||
+          !body.maintenance_team
+        ) {
+          return alert("请填写必填项");
+        }
+        await api("/tasks", { method: "POST", body });
+        closeModal("taskModal");
+        loadTasks();
+        loadDashboard();
+      }
+
+      async function loadTasks() {
+        const tasks = await api("/tasks");
+        document.getElementById("tasksTable").innerHTML = tasks.length
+          ? tasks
+              .map(
+                (t) => `
+    <tr>
+      <td>${t.id}</td><td>${t.area_name}</td><td>${t.tree_species}</td>
+      <td>${t.quantity.toLocaleString()}</td><td>${t.plant_date}</td>
+      <td>${t.maintenance_team}</td><td>${statusTag(t.status)}</td>
+      <td>${t.is_replant ? '<span class="tag tag-orange">补植</span>' : '<span class="tag tag-green">原始</span>'}</td>
+      <td>
+        <button class="btn btn-sm" onclick="viewObservations(${t.id})">观测</button>
+        <button class="btn btn-sm btn-warning" onclick="updateTaskStatus(${t.id}, '${t.status}')">状态</button>
+      </td>
+    </tr>
+  `,
+              )
+              .join("")
+          : `<tr><td colspan="9" class="empty">暂无数据</td></tr>`;
+      }
+
+      async function viewObservations(taskId) {
+        const task = await api("/tasks/" + taskId);
+        const obs = await api(`/tasks/${taskId}/observations`);
+        document.getElementById("obsTaskId").value = taskId;
+        document.getElementById("obsModalTitle").textContent =
+          `成活率观测 - ${task.tree_species} (${task.quantity}株)`;
+        document.getElementById("obsDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+
+        let detail = `
+    <div class="detail-row"><div class="k">片区</div><div class="v">${task.area_name}</div></div>
+    <div class="detail-row"><div class="k">养护队</div><div class="v">${task.maintenance_team}</div></div>
+    <div class="detail-row"><div class="k">成活率阈值</div><div class="v">${task.survival_threshold}%</div></div>
+  `;
+        if (task.parent_task_id)
+          detail += `<div class="detail-row"><div class="k">关联原任务</div><div class="v">ID #${task.parent_task_id}</div></div>`;
+
+        if (obs.length) {
+          detail += `<div style="margin-top:10px;"><b style="font-size:13px;color:#1e5631;">历史观测：</b><div style="margin-top:6px;">`;
+          obs.forEach((o) => {
+            const cls =
+              o.survival_rate >= task.survival_threshold
+                ? "tag-green"
+                : "tag-red";
+            detail += `<div class="detail-row"><div class="k">${o.observation_date}</div><div class="v"><span class="tag ${cls}">${o.survival_rate}%</span> ${o.notes || ""}</div></div>`;
+          });
+          detail += `</div></div>`;
+        } else {
+          detail += `<div class="empty" style="padding:15px 0;">暂无观测记录</div>`;
+        }
+
+        document.getElementById("obsDetail").innerHTML = detail;
+        openModal("obsModal");
+      }
+
+      async function saveObservation() {
+        const taskId = document.getElementById("obsTaskId").value;
+        const body = {
+          observation_date: document.getElementById("obsDate").value,
+          survival_rate: parseFloat(document.getElementById("obsRate").value),
+          notes: document.getElementById("obsNote").value.trim(),
+        };
+        if (!body.observation_date || isNaN(body.survival_rate))
+          return alert("请填写观测日期和成活率");
+        const res = await api(`/tasks/${taskId}/observations`, {
+          method: "POST",
+          body,
+        });
+        let msg = "观测已记录";
+        if (res.triggered_replant)
+          msg += "\n⚠️ 成活率连续低于阈值，系统已自动创建补植任务！";
+        alert(msg);
+        closeModal("obsModal");
+        loadTasks();
+        loadDashboard();
+      }
+
+      async function updateTaskStatus(id, current) {
+        const statuses = ["进行中", "观测中", "已完成"];
+        const next =
+          statuses[(statuses.indexOf(current) + 1) % statuses.length];
+        if (!confirm(`将任务状态从"${current}"改为"${next}"？`)) return;
+        await api("/tasks/" + id, { method: "PUT", body: { status: next } });
+        loadTasks();
+      }
+
+      function openOpModal() {
+        document.getElementById("opDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        openModal("opModal");
+      }
+
+      async function saveOp() {
+        const body = {
+          area_id: parseInt(document.getElementById("opArea").value),
+          operation_type: document.getElementById("opType").value,
+          labor_count: parseInt(document.getElementById("opLabor").value) || 0,
+          materials: document.getElementById("opMaterials").value.trim(),
+          operation_date: document.getElementById("opDate").value,
+          notes: document.getElementById("opNote").value.trim(),
+        };
+        if (!body.area_id || !body.operation_date) return alert("请填写必填项");
+        await api("/maintenance", { method: "POST", body });
+        closeModal("opModal");
+        loadMaintenance();
+        loadDashboard();
+      }
+
+      async function loadMaintenance() {
+        let url = "/maintenance";
+        const params = [];
+        const fa = document.getElementById("filterArea").value;
+        const ft = document.getElementById("filterType").value;
+        if (fa) params.push("area_id=" + fa);
+        if (ft) params.push("operation_type=" + encodeURIComponent(ft));
+        if (params.length) url += "?" + params.join("&");
+        const ops = await api(url);
+        const typeTag = {
+          浇灌: "tag-blue",
+          施肥: "tag-green",
+          病虫害防治: "tag-orange",
+          除草: "tag-gray",
+        };
+        document.getElementById("opsTable").innerHTML = ops.length
+          ? ops
+              .map(
+                (o) => `
+    <tr>
+      <td>${o.id}</td><td>${o.area_name}</td>
+      <td><span class="tag ${typeTag[o.operation_type]}">${o.operation_type}</span></td>
+      <td>${o.labor_count}</td><td>${o.materials || "-"}</td>
+      <td>${o.operation_date}</td><td>${o.notes || "-"}</td>
+    </tr>
+  `,
+              )
+              .join("")
+          : `<tr><td colspan="7" class="empty">暂无数据</td></tr>`;
+      }
+
+      function openDamageModal() {
+        document.getElementById("damageDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        openModal("damageModal");
+      }
+
+      async function saveDamage() {
+        const body = {
+          area_id: parseInt(document.getElementById("damageArea").value),
+          typhoon_name: document.getElementById("damageTyphoon").value.trim(),
+          damage_type: document.getElementById("damageType").value,
+          quantity: parseInt(document.getElementById("damageQty").value),
+          damage_date: document.getElementById("damageDate").value,
+          status: document.getElementById("damageStatus").value,
+          notes: document.getElementById("damageNote").value.trim(),
+        };
+        if (
+          !body.area_id ||
+          !body.typhoon_name ||
+          !body.quantity ||
+          !body.damage_date
+        )
+          return alert("请填写必填项");
+        await api("/typhoon", { method: "POST", body });
+        closeModal("damageModal");
+        loadDamages();
+        loadDashboard();
+      }
+
+      async function loadDamages() {
+        const damages = await api("/typhoon");
+        document.getElementById("damagesTable").innerHTML = damages.length
+          ? damages
+              .map(
+                (d) => `
+    <tr>
+      <td>${d.id}</td><td>${d.area_name}</td><td>${d.typhoon_name}</td>
+      <td><span class="tag ${d.damage_type === "倒伏" ? "tag-orange" : "tag-red"}">${d.damage_type}</span></td>
+      <td>${d.quantity}</td><td>${d.damage_date}</td><td>${statusTag(d.status)}</td>
+      <td>${d.status === "待处理" ? `<button class="btn btn-sm" onclick="openReplant(${d.id})">安排复栽</button>` : d.replant_task_id ? `复栽任务 #${d.replant_task_id}` : "-"}</td>
+    </tr>
+  `,
+              )
+              .join("")
+          : `<tr><td colspan="8" class="empty">暂无数据</td></tr>`;
+      }
+
+      async function openReplant(damageId) {
+        const d = await api("/typhoon/" + damageId);
+        document.getElementById("replantDamageId").value = damageId;
+        document.getElementById("replantDamageInfo").innerHTML = `
+    <div class="detail-row"><div class="k">片区</div><div class="v">${d.area_name}</div></div>
+    <div class="detail-row"><div class="k">损毁类型</div><div class="v">${d.damage_type}</div></div>
+    <div class="detail-row"><div class="k">复栽数量</div><div class="v"><b style="color:#cf1322;">${d.quantity} 株</b></div></div>
+  `;
+        document.getElementById("replantDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        openModal("replantModal");
+      }
+
+      async function saveReplant() {
+        const id = document.getElementById("replantDamageId").value;
+        const body = {
+          tree_species: document.getElementById("replantSpecies").value.trim(),
+          plant_date: document.getElementById("replantDate").value,
+          maintenance_team: document.getElementById("replantTeam").value.trim(),
+        };
+        if (!body.tree_species || !body.plant_date || !body.maintenance_team)
+          return alert("请填写必填项");
+        await api(`/typhoon/${id}/replant`, { method: "POST", body });
+        closeModal("replantModal");
+        loadDamages();
+        loadTasks();
+        loadDashboard();
+      }
+
+      async function loadWarnings() {
+        const lowFreq = await api("/stats/low-frequency-areas");
+        document.getElementById("lowFreqList").innerHTML = lowFreq.length
+          ? `
+    <div class="warnings">
+      <h3>⚠️ 共 ${lowFreq.length} 个片区养护作业频次偏低</h3>
+      <ul>
+        ${lowFreq.map((w) => `<li><b>${w.name}</b>：${w.warning}（上次作业：${w.last_operation ? w.last_operation.operation_date + " " + w.last_operation.operation_type : "无记录"}）</li>`).join("")}
+      </ul>
+    </div>
+  `
+          : `<div class="empty">✅ 所有片区养护作业频次正常</div>`;
+
+        const areaStats = await api("/stats/areas");
+        document.getElementById("areaStatsTable").innerHTML = `
+    <table>
+      <thead><tr><th>片区</th><th>累计栽种</th><th>原始任务</th><th>补植任务</th><th>补植覆盖率</th><th>平均成活率</th><th>作业次数</th></tr></thead>
+      <tbody>
+        ${areaStats
+          .map((a) => {
+            const rateCls =
+              a.average_survival >= 90
+                ? "tag-green"
+                : a.average_survival >= 80
+                  ? "tag-orange"
+                  : "tag-red";
+            const covCls =
+              a.replant_coverage === null || a.replant_coverage === 0
+                ? "tag-green"
+                : a.replant_coverage < 20
+                  ? "tag-orange"
+                  : "tag-red";
+            return `<tr>
+            <td><b>${a.name}</b></td>
+            <td>${a.total_planted.toLocaleString()}株</td>
+            <td>${a.original_tasks}个 · ${a.original_planted.toLocaleString()}株</td>
+            <td>${a.replant_tasks}个 · ${a.replant_planted.toLocaleString()}株</td>
+            <td>${a.replant_coverage !== null ? `<span class="tag ${covCls}">${a.replant_coverage}%</span>` : "-"}</td>
+            <td>${a.average_survival !== null ? `<span class="tag ${rateCls}">${a.average_survival}%</span>` : "-"}</td>
+            <td>${a.operation_count}次</td>
+          </tr>`;
+          })
+          .join("")}
+      </tbody>
+    </table>
+  `;
+      }
+
+      (async function init() {
+        await loadHeader();
+        await loadDashboard();
+        await loadAreas();
+        await loadTasks();
+        await loadMaintenance();
+        await loadDamages();
+      })();
+    </script>
+  </body>
+</html>
