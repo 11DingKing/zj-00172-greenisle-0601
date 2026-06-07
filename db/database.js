@@ -69,6 +69,48 @@ db.exec(`
     FOREIGN KEY (area_id) REFERENCES areas(id),
     FOREIGN KEY (replant_task_id) REFERENCES restoration_tasks(id)
   );
+
+  CREATE TABLE IF NOT EXISTS materials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    unit TEXT NOT NULL DEFAULT 'kg',
+    spec TEXT,
+    safety_stock REAL NOT NULL DEFAULT 0,
+    current_stock REAL NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now', 'localtime'))
+  );
+
+  CREATE TABLE IF NOT EXISTS stock_in (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id INTEGER NOT NULL,
+    quantity REAL NOT NULL,
+    unit_price REAL,
+    supplier TEXT,
+    in_date TEXT NOT NULL,
+    operator TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (material_id) REFERENCES materials(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS stock_out (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id INTEGER NOT NULL,
+    quantity REAL NOT NULL,
+    out_type TEXT NOT NULL,
+    operation_id INTEGER,
+    task_id INTEGER,
+    area_id INTEGER,
+    out_date TEXT NOT NULL,
+    operator TEXT,
+    notes TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (material_id) REFERENCES materials(id),
+    FOREIGN KEY (operation_id) REFERENCES maintenance_operations(id),
+    FOREIGN KEY (task_id) REFERENCES restoration_tasks(id),
+    FOREIGN KEY (area_id) REFERENCES areas(id)
+  );
 `);
 
 const areaCount = db.prepare("SELECT COUNT(*) as c FROM areas").get().c;
@@ -287,6 +329,248 @@ if (areaCount === 0) {
     }
   });
   tx5();
+
+  const insertMaterial = db.prepare(
+    "INSERT INTO materials (name, category, unit, spec, safety_stock, current_stock) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  const materialsData = [
+    ["木麻黄苗", "苗木", "株", "高50cm", 500, 3200],
+    ["台湾相思苗", "苗木", "株", "高40cm", 300, 1500],
+    ["湿地松苗", "苗木", "株", "高60cm", 300, 800],
+    ["秋茄苗", "苗木", "株", "高30cm", 400, 2000],
+    ["海滨木槿苗", "苗木", "株", "高50cm", 200, 600],
+    ["樟树小苗", "苗木", "株", "高80cm", 150, 400],
+    ["榕树小苗", "苗木", "株", "高60cm", 150, 300],
+    ["土沉香苗", "苗木", "株", "高40cm", 100, 250],
+    ["黄槿苗", "苗木", "株", "高50cm", 200, 700],
+    ["马尾松苗", "苗木", "株", "高40cm", 300, 1200],
+    ["复合肥", "肥料", "kg", "NPK 15-15-15", 200, 450],
+    ["有机肥", "肥料", "kg", "腐熟鸡粪", 300, 680],
+    ["缓释肥", "肥料", "kg", "长效缓释", 150, 280],
+    ["杀虫剂", "农药", "L", "高效氯氰菊酯", 50, 85],
+    ["杀菌剂", "农药", "L", "多菌灵", 50, 65],
+    ["除草剂", "农药", "L", "草甘膦", 40, 45],
+    ["生物制剂", "农药", "L", "Bt乳剂", 30, 32],
+  ];
+  const materialIds = [];
+  const tx6 = db.transaction(() => {
+    for (const m of materialsData) {
+      const info = insertMaterial.run(...m);
+      materialIds.push(info.lastInsertRowid);
+    }
+  });
+  tx6();
+
+  const insertStockIn = db.prepare(
+    "INSERT INTO stock_in (material_id, quantity, unit_price, supplier, in_date, operator, notes) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  );
+  const stockIns = [
+    [0, 5000, 3.5, "绿源苗圃", "2025-02-10", "张经理", "首批木麻黄苗入库"],
+    [1, 2000, 2.8, "绿源苗圃", "2025-08-15", "张经理", "台湾相思苗"],
+    [2, 2000, 4.2, "岭东苗木基地", "2025-03-20", "李主任", "湿地松大苗"],
+    [3, 3000, 1.5, "红树育苗场", "2025-12-20", "王工", "秋茄容器苗"],
+    [4, 1000, 5.0, "绿源苗圃", "2026-02-15", "张经理", "海滨木槿"],
+    [10, 1000, 2.8, "绿洲农资", "2026-03-01", "陈采购", "复合肥批量进货"],
+    [11, 1500, 1.2, "本地有机肥厂", "2026-03-05", "陈采购", "腐熟有机肥"],
+    [12, 500, 4.5, "绿洲农资", "2026-03-10", "陈采购", "缓释肥"],
+    [13, 150, 35, "绿洲农资", "2026-02-28", "陈采购", "杀虫剂"],
+    [14, 100, 42, "绿洲农资", "2026-02-28", "陈采购", "杀菌剂"],
+    [15, 80, 28, "绿洲农资", "2026-02-28", "陈采购", "除草剂"],
+  ];
+  const tx7 = db.transaction(() => {
+    for (const si of stockIns) {
+      insertStockIn.run(
+        materialIds[si[0]],
+        si[1],
+        si[2],
+        si[3],
+        si[4],
+        si[5],
+        si[6],
+      );
+    }
+  });
+  tx7();
+
+  const insertStockOut = db.prepare(
+    "INSERT INTO stock_out (material_id, quantity, out_type, operation_id, task_id, area_id, out_date, operator, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  );
+  const stockOuts = [
+    [
+      0,
+      2000,
+      "任务领用",
+      null,
+      1,
+      1,
+      "2025-03-15",
+      "海鹰养护队",
+      "东岬坡木麻黄种植",
+    ],
+    [
+      1,
+      800,
+      "任务领用",
+      null,
+      2,
+      1,
+      "2025-09-20",
+      "绿岛先锋队",
+      "东岬坡台湾相思",
+    ],
+    [
+      2,
+      1500,
+      "任务领用",
+      null,
+      3,
+      2,
+      "2025-04-10",
+      "海鹰养护队",
+      "西湾岭湿地松",
+    ],
+    [
+      2,
+      300,
+      "补植领用",
+      null,
+      4,
+      2,
+      "2025-11-05",
+      "长青作业组",
+      "西湾岭湿地松补植",
+    ],
+    [
+      3,
+      1200,
+      "任务领用",
+      null,
+      5,
+      3,
+      "2026-01-18",
+      "蓝海守护队",
+      "北屿背风区秋茄",
+    ],
+    [
+      0,
+      3000,
+      "任务领用",
+      null,
+      6,
+      4,
+      "2026-02-28",
+      "海鹰养护队",
+      "南滩风口带木麻黄",
+    ],
+    [
+      4,
+      500,
+      "任务领用",
+      null,
+      7,
+      4,
+      "2026-03-12",
+      "绿岛先锋队",
+      "南滩风口带海滨木槿",
+    ],
+    [10, 80, "作业领用", 2, null, 1, "2026-04-18", "海鹰养护队", "东岬坡施肥"],
+    [15, 10, "作业领用", 3, null, 1, "2026-05-05", "海鹰养护队", "东岬坡除草"],
+    [
+      13,
+      15,
+      "作业领用",
+      4,
+      null,
+      2,
+      "2026-03-22",
+      "海鹰养护队",
+      "西湾岭防治松梢螟",
+    ],
+    [11, 50, "作业领用", 6, null, 2, "2026-05-01", "长青作业组", "西湾岭施肥"],
+    [
+      16,
+      8,
+      "作业领用",
+      7,
+      null,
+      3,
+      "2026-04-05",
+      "蓝海守护队",
+      "红树林蟹害防治",
+    ],
+    [
+      12,
+      120,
+      "作业领用",
+      10,
+      null,
+      4,
+      "2026-04-25",
+      "海鹰养护队",
+      "风口带施肥",
+    ],
+    [14, 12, "作业领用", 11, null, 4, "2026-05-08", "海鹰养护队", "立枯病防治"],
+    [
+      10,
+      60,
+      "作业领用",
+      13,
+      null,
+      5,
+      "2026-04-15",
+      "长青作业组",
+      "中脊台地施肥",
+    ],
+    [
+      11,
+      40,
+      "作业领用",
+      15,
+      null,
+      7,
+      "2026-04-30",
+      "长青作业组",
+      "西北谷地施肥",
+    ],
+    [
+      13,
+      6,
+      "作业领用",
+      16,
+      null,
+      7,
+      "2026-05-15",
+      "长青作业组",
+      "西北谷地防虫",
+    ],
+    [
+      10,
+      70,
+      "作业领用",
+      18,
+      null,
+      8,
+      "2026-04-20",
+      "海鹰养护队",
+      "东北丘陵施肥",
+    ],
+  ];
+  const tx8 = db.transaction(() => {
+    for (const so of stockOuts) {
+      insertStockOut.run(
+        materialIds[so[0]],
+        so[1],
+        so[2],
+        so[3],
+        so[4] ? taskIds[so[4] - 1] : null,
+        areaIds[so[5] - 1],
+        so[6],
+        so[7],
+        so[8],
+      );
+    }
+  });
+  tx8();
 }
 
 module.exports = db;

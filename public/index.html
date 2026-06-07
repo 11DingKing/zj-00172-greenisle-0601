@@ -395,6 +395,7 @@
       <button data-page="areas">🗺️ 养护片区</button>
       <button data-page="tasks">🌱 恢复任务</button>
       <button data-page="maintenance">🛠️ 养护作业</button>
+      <button data-page="inventory">📦 物料库存</button>
       <button data-page="typhoon">🌀 台风损毁</button>
       <button data-page="warnings">⚠️ 预警监控</button>
     </div>
@@ -504,12 +505,129 @@
                 <th>作业类型</th>
                 <th>用工数</th>
                 <th>用料</th>
+                <th>关联物料出库</th>
                 <th>作业日期</th>
                 <th>备注</th>
               </tr>
             </thead>
             <tbody id="opsTable"></tbody>
           </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-inventory">
+        <div class="section">
+          <h2>
+            库存台账
+            <div>
+              <button class="btn btn-sm" onclick="openMaterialModal()">
+                + 新增物料
+              </button>
+              <button
+                class="btn btn-sm"
+                onclick="openStockInModal()"
+                style="margin-left: 6px"
+              >
+                + 入库
+              </button>
+              <button
+                class="btn btn-sm btn-warning"
+                onclick="openStockOutModal()"
+                style="margin-left: 6px"
+              >
+                + 出库
+              </button>
+            </div>
+          </h2>
+          <div style="margin-bottom: 12px">
+            <select
+              id="invFilterCategory"
+              onchange="loadInventory()"
+              style="
+                padding: 6px 10px;
+                border-radius: 6px;
+                border: 1px solid #d4e8d4;
+                font-size: 13px;
+              "
+            >
+              <option value="">全部品类</option>
+              <option>苗木</option>
+              <option>肥料</option>
+              <option>农药</option>
+              <option>其他</option>
+            </select>
+            <label style="margin-left: 12px; font-size: 13px; color: #446644">
+              <input
+                type="checkbox"
+                id="invFilterLow"
+                onchange="loadInventory()"
+                style="margin-right: 4px"
+              />
+              仅看库存预警
+            </label>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>品类</th>
+                <th>物料名称</th>
+                <th>规格</th>
+                <th>单位</th>
+                <th>当前库存</th>
+                <th>安全库存</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="stockTable"></tbody>
+          </table>
+        </div>
+
+        <div class="tabs">
+          <button class="active" onclick="switchInvTab('in', this)">
+            入库记录
+          </button>
+          <button onclick="switchInvTab('out', this)">出库记录</button>
+        </div>
+        <div class="tab-pane active" id="invTab-in">
+          <div class="section">
+            <h2>入库明细</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>入库日期</th>
+                  <th>物料</th>
+                  <th>数量</th>
+                  <th>供应商</th>
+                  <th>经办人</th>
+                  <th>备注</th>
+                </tr>
+              </thead>
+              <tbody id="stockInTable"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane" id="invTab-out">
+          <div class="section">
+            <h2>出库明细</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>出库日期</th>
+                  <th>物料</th>
+                  <th>数量</th>
+                  <th>出库类型</th>
+                  <th>片区</th>
+                  <th>关联单号</th>
+                  <th>经办人</th>
+                </tr>
+              </thead>
+              <tbody id="stockOutTable"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -604,6 +722,12 @@
             <label>数量（株）</label><input type="number" id="taskQty" />
           </div>
         </div>
+        <div class="form-group">
+          <label>关联库存苗木（可选，从库存扣减）</label>
+          <select id="taskMaterialId">
+            <option value="">不关联库存（仅记录）</option>
+          </select>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label>栽种日期</label><input type="date" id="taskDate" />
@@ -693,8 +817,27 @@
           </div>
         </div>
         <div class="form-group">
-          <label>用料</label
+          <label>用料说明</label
           ><input id="opMaterials" placeholder="如：复合肥80kg、洒水车2台" />
+        </div>
+        <div class="form-group">
+          <label
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            物料领用明细（从库存扣减）
+            <button type="button" class="btn btn-sm" onclick="addOpStockItem()">
+              + 添加物料
+            </button>
+          </label>
+          <div id="opStockItems" style="margin-top: 6px">
+            <div style="font-size: 12px; color: #88aa88; padding: 6px">
+              暂无物料
+            </div>
+          </div>
         </div>
         <div class="form-group">
           <label>作业日期</label><input type="date" id="opDate" />
@@ -767,6 +910,12 @@
         <div class="form-group">
           <label>苗木种类</label><input id="replantSpecies" />
         </div>
+        <div class="form-group">
+          <label>关联库存苗木（可选，从库存扣减）</label>
+          <select id="replantMaterialId">
+            <option value="">不关联库存（仅记录）</option>
+          </select>
+        </div>
         <div class="form-row">
           <div class="form-group">
             <label>栽种日期</label><input type="date" id="replantDate" />
@@ -787,8 +936,151 @@
       </div>
     </div>
 
+    <div class="modal" id="materialModal">
+      <div class="modal-content">
+        <h3 id="materialModalTitle">新增物料</h3>
+        <input type="hidden" id="materialId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>物料品类</label>
+            <select id="materialCategory">
+              <option>苗木</option>
+              <option>肥料</option>
+              <option>农药</option>
+              <option>其他</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>物料名称</label><input id="materialName" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>单位</label
+            ><input id="materialUnit" placeholder="如：kg、L、株、袋" />
+          </div>
+          <div class="form-group">
+            <label>规格</label
+            ><input id="materialSpec" placeholder="如：NPK 15-15-15" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>安全库存线</label
+          ><input type="number" id="materialSafety" step="0.01" value="0" />
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('materialModal')"
+          >
+            取消
+          </button>
+          <button class="btn" onclick="saveMaterial()">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="stockInModal">
+      <div class="modal-content">
+        <h3>物料入库</h3>
+        <div class="form-group">
+          <label>物料</label>
+          <select id="stockInMaterial"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>入库数量</label
+            ><input type="number" id="stockInQty" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>单价（元）</label
+            ><input type="number" id="stockInPrice" step="0.01" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>入库日期</label><input type="date" id="stockInDate" />
+          </div>
+          <div class="form-group">
+            <label>经办人</label><input id="stockInOperator" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>供应商</label><input id="stockInSupplier" />
+        </div>
+        <div class="form-group">
+          <label>备注</label><textarea id="stockInNote" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('stockInModal')"
+          >
+            取消
+          </button>
+          <button class="btn" onclick="saveStockIn()">确认入库</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="stockOutModal">
+      <div class="modal-content">
+        <h3>物料出库</h3>
+        <div class="form-group">
+          <label>物料</label>
+          <select id="stockOutMaterial"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>出库数量</label
+            ><input type="number" id="stockOutQty" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>出库类型</label>
+            <select id="stockOutType">
+              <option>作业领用</option>
+              <option>任务领用</option>
+              <option>补植领用</option>
+              <option>损耗</option>
+              <option>其他</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>出库日期</label><input type="date" id="stockOutDate" />
+          </div>
+          <div class="form-group">
+            <label>片区</label>
+            <select id="stockOutArea">
+              <option value="">不指定</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>经办人</label><input id="stockOutOperator" />
+        </div>
+        <div class="form-group">
+          <label>备注</label><textarea id="stockOutNote" rows="2"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('stockOutModal')"
+          >
+            取消
+          </button>
+          <button class="btn btn-warning" onclick="saveStockOut()">
+            确认出库
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
       const API = "/api";
+      let _materials = [];
+      let _opStockItems = [];
 
       async function api(url, opts = {}) {
         const res = await fetch(API + url, {
@@ -816,6 +1108,25 @@
         };
         return `<span class="tag ${map[s] || "tag-gray"}">${s}</span>`;
       }
+      function catTag(c) {
+        const map = {
+          苗木: "tag-green",
+          肥料: "tag-blue",
+          农药: "tag-orange",
+          其他: "tag-gray",
+        };
+        return `<span class="tag ${map[c] || "tag-gray"}">${c}</span>`;
+      }
+      function outTypeTag(t) {
+        const map = {
+          作业领用: "tag-blue",
+          任务领用: "tag-green",
+          补植领用: "tag-orange",
+          损耗: "tag-red",
+          其他: "tag-gray",
+        };
+        return `<span class="tag ${map[t] || "tag-gray"}">${t}</span>`;
+      }
 
       document.querySelectorAll(".nav button").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -830,6 +1141,7 @@
             .getElementById("page-" + btn.dataset.page)
             .classList.add("active");
           if (btn.dataset.page === "warnings") loadWarnings();
+          if (btn.dataset.page === "inventory") loadInventory();
         });
       });
 
@@ -838,13 +1150,43 @@
           e.target.value === "1" ? "block" : "none";
       });
 
+      async function loadMaterials() {
+        _materials = await api("/inventory/materials");
+        const seedlingOpts = _materials.filter((m) => m.category === "苗木");
+        ["taskMaterialId", "replantMaterialId"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const first = el.querySelector("option");
+          el.innerHTML = "";
+          if (first) el.appendChild(first);
+          seedlingOpts.forEach((m) => {
+            const o = document.createElement("option");
+            o.value = m.id;
+            o.textContent = `${m.name} (库存:${m.current_stock}${m.unit})`;
+            el.appendChild(o);
+          });
+        });
+        ["stockInMaterial", "stockOutMaterial"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.innerHTML = "";
+          _materials.forEach((m) => {
+            const o = document.createElement("option");
+            o.value = m.id;
+            o.textContent = `${m.category} - ${m.name} (库存:${m.current_stock}${m.unit})`;
+            el.appendChild(o);
+          });
+        });
+      }
+
       async function loadHeader() {
         const d = await api("/stats/overview");
         document.getElementById("headerStats").innerHTML = `
     <div class="item">片区 ${d.total_areas}</div>
     <div class="item">任务 ${d.total_tasks}</div>
     <div class="item">栽种 ${d.total_planted.toLocaleString()}株</div>
-    <div class="item">待处理损毁 ${d.pending_damages}</div>
+    <div class="item">物料 ${d.total_materials}种</div>
+    <div class="item" style="background:rgba(255,77,79,0.3);">库存预警 ${d.low_stock_count}</div>
   `;
       }
 
@@ -855,8 +1197,9 @@
     <div class="stat-card"><div class="label">累计栽种株数</div><div class="value">${d.total_planted.toLocaleString()}</div></div>
     <div class="stat-card"><div class="label">恢复任务总数</div><div class="value">${d.total_tasks}</div></div>
     <div class="stat-card"><div class="label">养护作业次数</div><div class="value">${d.total_operations}</div></div>
+    <div class="stat-card"><div class="label">物料种类</div><div class="value">${d.total_materials}</div></div>
     <div class="stat-card warn"><div class="label">损毁记录总数</div><div class="value">${d.total_damages}</div></div>
-    <div class="stat-card danger"><div class="label">待处理损毁</div><div class="value">${d.pending_damages}</div></div>
+    <div class="stat-card danger"><div class="label">库存预警物料</div><div class="value">${d.low_stock_count}</div></div>
   `;
 
         const areaStats = await api("/stats/areas");
@@ -920,7 +1263,13 @@
               .join("")
           : `<tr><td colspan="6" class="empty">暂无数据</td></tr>`;
 
-        const selects = ["filterArea", "taskArea", "opArea", "damageArea"];
+        const selects = [
+          "filterArea",
+          "taskArea",
+          "opArea",
+          "damageArea",
+          "stockOutArea",
+        ];
         selects.forEach((id) => {
           const el = document.getElementById(id);
           if (!el) return;
@@ -988,6 +1337,7 @@
       }
 
       async function saveTask() {
+        const matId = document.getElementById("taskMaterialId").value;
         const body = {
           area_id: parseInt(document.getElementById("taskArea").value),
           tree_species: document.getElementById("taskSpecies").value.trim(),
@@ -999,6 +1349,7 @@
           is_replant: parseInt(document.getElementById("taskReplant").value),
           parent_task_id:
             parseInt(document.getElementById("taskParentId").value) || null,
+          material_id: matId ? parseInt(matId) : null,
         };
         if (
           !body.area_id ||
@@ -1009,32 +1360,53 @@
         ) {
           return alert("请填写必填项");
         }
-        await api("/tasks", { method: "POST", body });
+        const res = await api("/tasks", { method: "POST", body });
+        if (res.error) return alert("保存失败：" + res.error);
+        let msg = "任务已下达";
+        if (res.stock_warnings && res.stock_warnings.length > 0) {
+          msg +=
+            "\n⚠️ 库存预警：\n" +
+            res.stock_warnings
+              .map(
+                (w) =>
+                  `  · ${w.name}：剩余 ${w.current_stock}${w.unit}，低于安全线 ${w.safety_stock}${w.unit}`,
+              )
+              .join("\n");
+        }
+        alert(msg);
         closeModal("taskModal");
         loadTasks();
         loadDashboard();
+        loadMaterials();
+        loadInventory();
       }
 
       async function loadTasks() {
         const tasks = await api("/tasks");
         document.getElementById("tasksTable").innerHTML = tasks.length
           ? tasks
-              .map(
-                (t) => `
+              .map((t) => {
+                const stockInfo = (t.stock_outs || [])
+                  .map(
+                    (s) => `${s.material_name}${s.quantity}${s.material_unit}`,
+                  )
+                  .join("、");
+                return `
     <tr>
       <td>${t.id}</td><td>${t.area_name}</td><td>${t.tree_species}</td>
       <td>${t.quantity.toLocaleString()}</td><td>${t.plant_date}</td>
       <td>${t.maintenance_team}</td><td>${statusTag(t.status)}</td>
       <td>${t.is_replant ? '<span class="tag tag-orange">补植</span>' : '<span class="tag tag-green">原始</span>'}</td>
+      <td>${stockInfo || "-"}</td>
       <td>
         <button class="btn btn-sm" onclick="viewObservations(${t.id})">观测</button>
         <button class="btn btn-sm btn-warning" onclick="updateTaskStatus(${t.id}, '${t.status}')">状态</button>
       </td>
     </tr>
-  `,
-              )
+  `;
+              })
               .join("")
-          : `<tr><td colspan="9" class="empty">暂无数据</td></tr>`;
+          : `<tr><td colspan="10" class="empty">暂无数据</td></tr>`;
       }
 
       async function viewObservations(taskId) {
@@ -1054,6 +1426,9 @@
   `;
         if (task.parent_task_id)
           detail += `<div class="detail-row"><div class="k">关联原任务</div><div class="v">ID #${task.parent_task_id}</div></div>`;
+        if (task.stock_outs && task.stock_outs.length > 0) {
+          detail += `<div class="detail-row"><div class="k">关联出库</div><div class="v">${task.stock_outs.map((s) => `${s.material_name} ${s.quantity}${s.material_unit}`).join("、")}</div></div>`;
+        }
 
         if (obs.length) {
           detail += `<div style="margin-top:10px;"><b style="font-size:13px;color:#1e5631;">历史观测：</b><div style="margin-top:6px;">`;
@@ -1093,6 +1468,7 @@
         closeModal("obsModal");
         loadTasks();
         loadDashboard();
+        loadMaterials();
       }
 
       async function updateTaskStatus(id, current) {
@@ -1108,7 +1484,44 @@
         document.getElementById("opDate").value = new Date()
           .toISOString()
           .slice(0, 10);
+        _opStockItems = [];
+        renderOpStockItems();
         openModal("opModal");
+      }
+
+      function renderOpStockItems() {
+        const container = document.getElementById("opStockItems");
+        if (_opStockItems.length === 0) {
+          container.innerHTML =
+            '<div style="font-size:12px;color:#88aa88;padding:6px;">暂无物料</div>';
+          return;
+        }
+        container.innerHTML = _opStockItems
+          .map((item, idx) => {
+            const m = _materials.find((x) => x.id === item.material_id);
+            return `
+          <div style="display:grid;grid-template-columns:1fr 120px 36px;gap:6px;margin-bottom:4px;align-items:center;">
+            <select onchange="updateOpStockItem(${idx}, 'material_id', parseInt(this.value))" style="padding:6px;border-radius:4px;border:1px solid #d4e8d4;font-size:12px;">
+              ${_materials.map((m) => `<option value="${m.id}" ${m.id === item.material_id ? "selected" : ""}>${m.category}-${m.name} (库存:${m.current_stock}${m.unit})</option>`).join("")}
+            </select>
+            <input type="number" step="0.01" value="${item.quantity}" onchange="updateOpStockItem(${idx}, 'quantity', parseFloat(this.value))" style="padding:6px;border-radius:4px;border:1px solid #d4e8d4;font-size:12px;" />
+            <button type="button" class="btn btn-sm btn-danger" onclick="removeOpStockItem(${idx})">×</button>
+          </div>`;
+          })
+          .join("");
+      }
+
+      function addOpStockItem() {
+        if (_materials.length === 0) return alert("请先在物料库存中添加物料");
+        _opStockItems.push({ material_id: _materials[0].id, quantity: 1 });
+        renderOpStockItems();
+      }
+      function updateOpStockItem(idx, field, value) {
+        _opStockItems[idx][field] = value;
+      }
+      function removeOpStockItem(idx) {
+        _opStockItems.splice(idx, 1);
+        renderOpStockItems();
       }
 
       async function saveOp() {
@@ -1119,12 +1532,28 @@
           materials: document.getElementById("opMaterials").value.trim(),
           operation_date: document.getElementById("opDate").value,
           notes: document.getElementById("opNote").value.trim(),
+          stock_items: _opStockItems,
         };
         if (!body.area_id || !body.operation_date) return alert("请填写必填项");
-        await api("/maintenance", { method: "POST", body });
+        const res = await api("/maintenance", { method: "POST", body });
+        if (res.error) return alert("保存失败：" + res.error);
+        let msg = "作业已登记";
+        if (res.stock_warnings && res.stock_warnings.length > 0) {
+          msg +=
+            "\n⚠️ 库存预警：\n" +
+            res.stock_warnings
+              .map(
+                (w) =>
+                  `  · ${w.name}：剩余 ${w.current_stock}${w.unit}，低于安全线 ${w.safety_stock}${w.unit}`,
+              )
+              .join("\n");
+        }
+        alert(msg);
         closeModal("opModal");
         loadMaintenance();
         loadDashboard();
+        loadMaterials();
+        loadInventory();
       }
 
       async function loadMaintenance() {
@@ -1144,18 +1573,24 @@
         };
         document.getElementById("opsTable").innerHTML = ops.length
           ? ops
-              .map(
-                (o) => `
+              .map((o) => {
+                const stockInfo = (o.stock_outs || [])
+                  .map(
+                    (s) => `${s.material_name}${s.quantity}${s.material_unit}`,
+                  )
+                  .join("、");
+                return `
     <tr>
       <td>${o.id}</td><td>${o.area_name}</td>
       <td><span class="tag ${typeTag[o.operation_type]}">${o.operation_type}</span></td>
       <td>${o.labor_count}</td><td>${o.materials || "-"}</td>
+      <td>${stockInfo ? `<span style="color:#1e5631;">${stockInfo}</span>` : "-"}</td>
       <td>${o.operation_date}</td><td>${o.notes || "-"}</td>
     </tr>
-  `,
-              )
+  `;
+              })
               .join("")
-          : `<tr><td colspan="7" class="empty">暂无数据</td></tr>`;
+          : `<tr><td colspan="8" class="empty">暂无数据</td></tr>`;
       }
 
       function openDamageModal() {
@@ -1222,37 +1657,291 @@
 
       async function saveReplant() {
         const id = document.getElementById("replantDamageId").value;
+        const matId = document.getElementById("replantMaterialId").value;
         const body = {
           tree_species: document.getElementById("replantSpecies").value.trim(),
           plant_date: document.getElementById("replantDate").value,
           maintenance_team: document.getElementById("replantTeam").value.trim(),
+          material_id: matId ? parseInt(matId) : null,
         };
         if (!body.tree_species || !body.plant_date || !body.maintenance_team)
           return alert("请填写必填项");
-        await api(`/typhoon/${id}/replant`, { method: "POST", body });
+        const res = await api(`/typhoon/${id}/replant`, {
+          method: "POST",
+          body,
+        });
+        if (res.error) return alert("保存失败：" + res.error);
+        let msg = "复栽任务已创建";
+        if (
+          res.replant_task &&
+          res.replant_task.stock_warnings &&
+          res.replant_task.stock_warnings.length > 0
+        ) {
+          msg +=
+            "\n⚠️ 库存预警：\n" +
+            res.replant_task.stock_warnings
+              .map(
+                (w) =>
+                  `  · ${w.name}：剩余 ${w.current_stock}${w.unit}，低于安全线 ${w.safety_stock}${w.unit}`,
+              )
+              .join("\n");
+        }
+        alert(msg);
         closeModal("replantModal");
         loadDamages();
         loadTasks();
         loadDashboard();
+        loadMaterials();
+        loadInventory();
+      }
+
+      function switchInvTab(tab, btn) {
+        document
+          .querySelectorAll("#page-inventory .tabs button")
+          .forEach((b) => b.classList.remove("active"));
+        document
+          .querySelectorAll("#page-inventory .tab-pane")
+          .forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("invTab-" + tab).classList.add("active");
+      }
+
+      function openMaterialModal() {
+        document.getElementById("materialModalTitle").textContent = "新增物料";
+        document.getElementById("materialId").value = "";
+        ["materialName", "materialUnit", "materialSpec"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        document.getElementById("materialCategory").value = "苗木";
+        document.getElementById("materialSafety").value = "0";
+        openModal("materialModal");
+      }
+
+      async function editMaterial(id) {
+        const m = await api("/inventory/materials/" + id);
+        document.getElementById("materialModalTitle").textContent = "编辑物料";
+        document.getElementById("materialId").value = m.id;
+        document.getElementById("materialName").value = m.name;
+        document.getElementById("materialCategory").value = m.category;
+        document.getElementById("materialUnit").value = m.unit;
+        document.getElementById("materialSpec").value = m.spec || "";
+        document.getElementById("materialSafety").value = m.safety_stock;
+        openModal("materialModal");
+      }
+
+      async function saveMaterial() {
+        const id = document.getElementById("materialId").value;
+        const body = {
+          name: document.getElementById("materialName").value.trim(),
+          category: document.getElementById("materialCategory").value,
+          unit: document.getElementById("materialUnit").value.trim() || "kg",
+          spec: document.getElementById("materialSpec").value.trim(),
+          safety_stock:
+            parseFloat(document.getElementById("materialSafety").value) || 0,
+        };
+        if (!body.name) return alert("请填写物料名称");
+        if (id)
+          await api("/inventory/materials/" + id, { method: "PUT", body });
+        else await api("/inventory/materials", { method: "POST", body });
+        closeModal("materialModal");
+        loadMaterials();
+        loadInventory();
+        loadDashboard();
+      }
+
+      async function deleteMaterial(id) {
+        if (!confirm("确定删除该物料？")) return;
+        const res = await api("/inventory/materials/" + id, {
+          method: "DELETE",
+        });
+        if (res.error) return alert("删除失败：" + res.error);
+        loadMaterials();
+        loadInventory();
+        loadDashboard();
+      }
+
+      function openStockInModal() {
+        if (_materials.length === 0) return alert("请先添加物料");
+        document.getElementById("stockInDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        [
+          "stockInQty",
+          "stockInPrice",
+          "stockInSupplier",
+          "stockInOperator",
+          "stockInNote",
+        ].forEach((id) => (document.getElementById(id).value = ""));
+        openModal("stockInModal");
+      }
+
+      async function saveStockIn() {
+        const body = {
+          material_id: parseInt(
+            document.getElementById("stockInMaterial").value,
+          ),
+          quantity: parseFloat(document.getElementById("stockInQty").value),
+          unit_price:
+            parseFloat(document.getElementById("stockInPrice").value) || null,
+          supplier: document.getElementById("stockInSupplier").value.trim(),
+          in_date: document.getElementById("stockInDate").value,
+          operator: document.getElementById("stockInOperator").value.trim(),
+          notes: document.getElementById("stockInNote").value.trim(),
+        };
+        if (!body.material_id || !body.quantity || !body.in_date)
+          return alert("请填写必填项");
+        await api("/inventory/stock-in", { method: "POST", body });
+        closeModal("stockInModal");
+        loadMaterials();
+        loadInventory();
+        loadDashboard();
+      }
+
+      function openStockOutModal() {
+        if (_materials.length === 0) return alert("请先添加物料");
+        document.getElementById("stockOutDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        ["stockOutQty", "stockOutOperator", "stockOutNote"].forEach(
+          (id) => (document.getElementById(id).value = ""),
+        );
+        openModal("stockOutModal");
+      }
+
+      async function saveStockOut() {
+        const body = {
+          material_id: parseInt(
+            document.getElementById("stockOutMaterial").value,
+          ),
+          quantity: parseFloat(document.getElementById("stockOutQty").value),
+          out_type: document.getElementById("stockOutType").value,
+          area_id:
+            parseInt(document.getElementById("stockOutArea").value) || null,
+          out_date: document.getElementById("stockOutDate").value,
+          operator: document.getElementById("stockOutOperator").value.trim(),
+          notes: document.getElementById("stockOutNote").value.trim(),
+        };
+        if (
+          !body.material_id ||
+          !body.quantity ||
+          !body.out_date ||
+          !body.out_type
+        )
+          return alert("请填写必填项");
+        const res = await api("/inventory/stock-out", { method: "POST", body });
+        if (res.error) return alert("出库失败：" + res.error);
+        let msg = "出库成功";
+        if (res.triggered_warning) {
+          msg += `\n⚠️ 库存预警：【${res.material_name}】已低于安全库存线！`;
+        }
+        alert(msg);
+        closeModal("stockOutModal");
+        loadMaterials();
+        loadInventory();
+        loadDashboard();
+      }
+
+      async function loadInventory() {
+        let url = "/inventory/stock";
+        const params = [];
+        const cat = document.getElementById("invFilterCategory").value;
+        const low = document.getElementById("invFilterLow").checked;
+        if (cat) params.push("category=" + encodeURIComponent(cat));
+        if (low) params.push("low_stock=1");
+        if (params.length) url += "?" + params.join("&");
+        const stock = await api(url);
+        document.getElementById("stockTable").innerHTML = stock.length
+          ? stock
+              .map((m) => {
+                const isLow = m.is_low;
+                return `<tr>
+            <td>${m.id}</td>
+            <td>${catTag(m.category)}</td>
+            <td><b>${m.name}</b></td>
+            <td>${m.spec || "-"}</td>
+            <td>${m.unit}</td>
+            <td style="font-weight:600;color:${isLow ? "#cf1322" : "#1e5631"};">${m.current_stock.toLocaleString()}</td>
+            <td>${m.safety_stock}</td>
+            <td>${isLow ? '<span class="tag tag-red">库存预警</span>' : '<span class="tag tag-green">正常</span>'}</td>
+            <td>
+              <button class="btn btn-sm" onclick="editMaterial(${m.id})">编辑</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteMaterial(${m.id})" style="margin-left:4px;">删除</button>
+            </td>
+          </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="9" class="empty">暂无数据</td></tr>`;
+
+        const stockIns = await api("/inventory/stock-in");
+        document.getElementById("stockInTable").innerHTML = stockIns.length
+          ? stockIns
+              .map(
+                (s) => `<tr>
+            <td>${s.id}</td>
+            <td>${s.in_date}</td>
+            <td>${catTag(s.material_category)} ${s.material_name}</td>
+            <td>${s.quantity}${s.material_unit}</td>
+            <td>${s.supplier || "-"}</td>
+            <td>${s.operator || "-"}</td>
+            <td>${s.notes || "-"}</td>
+          </tr>`,
+              )
+              .join("")
+          : `<tr><td colspan="7" class="empty">暂无入库记录</td></tr>`;
+
+        const stockOuts = await api("/inventory/stock-out");
+        document.getElementById("stockOutTable").innerHTML = stockOuts.length
+          ? stockOuts
+              .map((s) => {
+                let ref = "-";
+                if (s.operation_id) ref = `作业 #${s.operation_id}`;
+                else if (s.task_id) ref = `任务 #${s.task_id}`;
+                return `<tr>
+            <td>${s.id}</td>
+            <td>${s.out_date}</td>
+            <td>${catTag(s.material_category)} ${s.material_name}</td>
+            <td style="color:#cf1322;">-${s.quantity}${s.material_unit}</td>
+            <td>${outTypeTag(s.out_type)}</td>
+            <td>${s.area_name || "-"}</td>
+            <td>${ref}</td>
+            <td>${s.operator || "-"}</td>
+          </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="8" class="empty">暂无出库记录</td></tr>`;
       }
 
       async function loadWarnings() {
         const lowFreq = await api("/stats/low-frequency-areas");
-        document.getElementById("lowFreqList").innerHTML = lowFreq.length
-          ? `
+        const invWarn = await api("/inventory/warnings");
+        let warnHtml = "";
+        if (lowFreq.length > 0) {
+          warnHtml += `
     <div class="warnings">
-      <h3>⚠️ 共 ${lowFreq.length} 个片区养护作业频次偏低</h3>
+      <h3>⚠️ 养护作业频次预警（共 ${lowFreq.length} 个片区）</h3>
       <ul>
         ${lowFreq.map((w) => `<li><b>${w.name}</b>：${w.warning}（上次作业：${w.last_operation ? w.last_operation.operation_date + " " + w.last_operation.operation_type : "无记录"}）</li>`).join("")}
       </ul>
     </div>
-  `
-          : `<div class="empty">✅ 所有片区养护作业频次正常</div>`;
+  `;
+        }
+        if (invWarn.low_stock_items.length > 0) {
+          warnHtml += `
+    <div class="warnings" style="background:#ffe8e8;border-color:#ffa39e;">
+      <h3 style="color:#a8071a;">📦 库存预警物料（共 ${invWarn.low_stock_items.length} 种）</h3>
+      <ul style="color:#5c0011;">
+        ${invWarn.low_stock_items.map((w) => `<li><b>${w.name}</b>（${w.category}）：当前 ${w.current_stock}${w.unit}，安全线 ${w.safety_stock}${w.unit}，缺口 ${w.shortfall}${w.unit}</li>`).join("")}
+      </ul>
+    </div>
+  `;
+        }
+        document.getElementById("lowFreqList").innerHTML =
+          warnHtml || `<div class="empty">✅ 暂无预警信息</div>`;
 
         const areaStats = await api("/stats/areas");
         document.getElementById("areaStatsTable").innerHTML = `
     <table>
-      <thead><tr><th>片区</th><th>累计栽种</th><th>原始任务</th><th>补植任务</th><th>补植覆盖率</th><th>平均成活率</th><th>作业次数</th></tr></thead>
+      <thead><tr><th>片区</th><th>累计栽种</th><th>原始任务</th><th>补植任务</th><th>补植覆盖率</th><th>平均成活率</th><th>作业次数</th><th>苗木消耗</th><th>肥料消耗</th><th>农药消耗</th></tr></thead>
       <tbody>
         ${areaStats
           .map((a) => {
@@ -1268,6 +1957,7 @@
                 : a.replant_coverage < 20
                   ? "tag-orange"
                   : "tag-red";
+            const c = a.material_consumption || {};
             return `<tr>
             <td><b>${a.name}</b></td>
             <td>${a.total_planted.toLocaleString()}株</td>
@@ -1276,6 +1966,9 @@
             <td>${a.replant_coverage !== null ? `<span class="tag ${covCls}">${a.replant_coverage}%</span>` : "-"}</td>
             <td>${a.average_survival !== null ? `<span class="tag ${rateCls}">${a.average_survival}%</span>` : "-"}</td>
             <td>${a.operation_count}次</td>
+            <td>${c.seedling_qty || 0}株</td>
+            <td>${c.fertilizer_qty || 0}kg</td>
+            <td>${c.pesticide_qty || 0}L</td>
           </tr>`;
           })
           .join("")}
@@ -1285,6 +1978,7 @@
       }
 
       (async function init() {
+        await loadMaterials();
         await loadHeader();
         await loadDashboard();
         await loadAreas();

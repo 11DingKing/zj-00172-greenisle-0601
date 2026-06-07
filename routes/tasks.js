@@ -16,6 +16,16 @@ router.get("/", (req, res) => {
   }
   sql += " ORDER BY rt.id DESC";
   const tasks = db.prepare(sql).all(...params);
+
+  for (const t of tasks) {
+    t.stock_outs = db
+      .prepare(
+        `SELECT so.*, m.name as material_name, m.category as material_category, m.unit as material_unit
+         FROM stock_out so LEFT JOIN materials m ON so.material_id = m.id
+         WHERE so.task_id = ?`,
+      )
+      .all(t.id);
+  }
   res.json(tasks);
 });
 
@@ -31,6 +41,13 @@ router.get("/:id", (req, res) => {
     )
     .get(req.params.id);
   if (!task) return res.status(404).json({ error: "任务不存在" });
+  task.stock_outs = db
+    .prepare(
+      `SELECT so.*, m.name as material_name, m.category as material_category, m.unit as material_unit
+       FROM stock_out so LEFT JOIN materials m ON so.material_id = m.id
+       WHERE so.task_id = ?`,
+    )
+    .all(task.id);
   res.json(task);
 });
 
@@ -59,6 +76,8 @@ router.post("/", (req, res) => {
     survival_threshold,
     parent_task_id,
     is_replant,
+    material_id,
+    stock_operator,
   } = req.body;
   if (
     !area_id ||
@@ -69,27 +88,78 @@ router.post("/", (req, res) => {
   ) {
     return res.status(400).json({ error: "缺少必填字段" });
   }
+
   try {
-    const info = db
-      .prepare(
-        `
-      INSERT INTO restoration_tasks (area_id, tree_species, quantity, plant_date, maintenance_team, survival_threshold, parent_task_id, is_replant)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `,
-      )
-      .run(
-        area_id,
-        tree_species,
-        quantity,
-        plant_date,
-        maintenance_team,
-        survival_threshold || 85,
-        parent_task_id || null,
-        is_replant || 0,
-      );
+    const tx = db.transaction(() => {
+      const info = db
+        .prepare(
+          `
+        INSERT INTO restoration_tasks (area_id, tree_species, quantity, plant_date, maintenance_team, survival_threshold, parent_task_id, is_replant)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+        )
+        .run(
+          area_id,
+          tree_species,
+          quantity,
+          plant_date,
+          maintenance_team,
+          survival_threshold || 85,
+          parent_task_id || null,
+          is_replant || 0,
+        );
+      const taskId = info.lastInsertRowid;
+
+      let warnings = [];
+      if (material_id) {
+        const mat = db
+          .prepare("SELECT * FROM materials WHERE id = ?")
+          .get(material_id);
+        if (!mat) throw new Error("指定的物料不存在");
+        if (mat.current_stock < quantity) {
+          throw new Error(
+            `【${mat.name}】库存不足：当前 ${mat.current_stock}${mat.unit}，需要 ${quantity}${mat.unit}`,
+          );
+        }
+        const outType = is_replant ? "补植领用" : "任务领用";
+        db.prepare(
+          `INSERT INTO stock_out (material_id, quantity, out_type, task_id, area_id, out_date, operator, notes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(
+          material_id,
+          quantity,
+          outType,
+          taskId,
+          area_id,
+          plant_date,
+          stock_operator || maintenance_team,
+          `${outType}：${tree_species} ${quantity}株`,
+        );
+        db.prepare("UPDATE materials SET current_stock = current_stock - ? WHERE id = ?").run(
+          quantity,
+          material_id,
+        );
+        const after = db
+          .prepare("SELECT current_stock, safety_stock, name, unit FROM materials WHERE id = ?")
+          .get(material_id);
+        if (after.current_stock <= after.safety_stock) {
+          warnings.push({
+            material_id,
+            name: after.name,
+            current_stock: after.current_stock,
+            safety_stock: after.safety_stock,
+            unit: after.unit,
+          });
+        }
+      }
+      return { taskId, warnings };
+    });
+
+    const result = tx();
     const task = db
       .prepare("SELECT * FROM restoration_tasks WHERE id = ?")
-      .get(info.lastInsertRowid);
+      .get(result.taskId);
+    task.stock_warnings = result.warnings;
     res.status(201).json(task);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -207,8 +277,23 @@ router.delete("/:id", (req, res) => {
     .prepare("SELECT * FROM restoration_tasks WHERE id = ?")
     .get(req.params.id);
   if (!existing) return res.status(404).json({ error: "任务不存在" });
-  db.prepare("DELETE FROM restoration_tasks WHERE id = ?").run(req.params.id);
-  res.json({ message: "删除成功" });
+
+  const tx = db.transaction(() => {
+    const outs = db
+      .prepare("SELECT material_id, quantity FROM stock_out WHERE task_id = ?")
+      .all(req.params.id);
+    for (const o of outs) {
+      db.prepare("UPDATE materials SET current_stock = current_stock + ? WHERE id = ?").run(
+        o.quantity,
+        o.material_id,
+      );
+    }
+    db.prepare("DELETE FROM stock_out WHERE task_id = ?").run(req.params.id);
+    db.prepare("DELETE FROM survival_observations WHERE task_id = ?").run(req.params.id);
+    db.prepare("DELETE FROM restoration_tasks WHERE id = ?").run(req.params.id);
+  });
+  tx();
+  res.json({ message: "删除成功，关联出库已回滚" });
 });
 
 module.exports = router;
