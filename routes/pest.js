@@ -1,6 +1,7 @@
 const express = require("express");
 const db = require("../db/database");
 const router = express.Router();
+const MaintenanceOperationProcessor = require("../services/maintenanceProcessor");
 
 const EPIDEMIC_TRIGGER_LEVELS = ["严重", "特大"];
 const REQUIRED_CLEAN_REVIEWS = 2;
@@ -229,11 +230,6 @@ function triggerEpidemic(
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const insertOp = db.prepare(`
-    INSERT INTO maintenance_operations
-    (area_id, operation_type, labor_count, materials, operation_date, notes)
-    VALUES (?, '病虫害防治', ?, ?, ?, ?)
-  `);
   const insertEpidemicOp = db.prepare(`
     INSERT INTO epidemic_operations (epidemic_id, area_id, operation_id, is_source_area)
     VALUES (?, ?, ?, ?)
@@ -251,16 +247,18 @@ function triggerEpidemic(
       : `相邻区（${area ? area.name : ""}）`;
     const opNote = `疫情联防作业：${speciesName}防治（${noteType}）- 疫情ID#${epidemicId}`;
 
-    const opInfo = insertOp.run(aa.id, laborCount, materials, today, opNote);
-    insertEpidemicOp.run(
-      epidemicId,
-      aa.id,
-      opInfo.lastInsertRowid,
-      aa.is_source,
-    );
+    const op = MaintenanceOperationProcessor.createInExistingTransaction({
+      area_id: aa.id,
+      operation_type: "病虫害防治",
+      labor_count: laborCount,
+      materials,
+      operation_date: today,
+      notes: opNote,
+    });
+    insertEpidemicOp.run(epidemicId, aa.id, op.id, aa.is_source);
 
     createdOps.push({
-      operation_id: opInfo.lastInsertRowid,
+      operation_id: op.id,
       area_id: aa.id,
       is_source: aa.is_source,
     });

@@ -1,6 +1,7 @@
 const express = require("express");
 const db = require("../db/database");
 const router = express.Router();
+const StockService = require("../services/stockService");
 
 router.get("/", (req, res) => {
   const { area_id } = req.query;
@@ -112,45 +113,18 @@ router.post("/", (req, res) => {
 
       let warnings = [];
       if (material_id) {
-        const mat = db
-          .prepare("SELECT * FROM materials WHERE id = ?")
-          .get(material_id);
-        if (!mat) throw new Error("指定的物料不存在");
-        if (mat.current_stock < quantity) {
-          throw new Error(
-            `【${mat.name}】库存不足：当前 ${mat.current_stock}${mat.unit}，需要 ${quantity}${mat.unit}`,
-          );
-        }
         const outType = is_replant ? "补植领用" : "任务领用";
-        db.prepare(
-          `INSERT INTO stock_out (material_id, quantity, out_type, task_id, area_id, out_date, operator, notes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        ).run(
-          material_id,
+        const warning = StockService.processStockOut({
+          materialId: material_id,
           quantity,
           outType,
           taskId,
-          area_id,
-          plant_date,
-          stock_operator || maintenance_team,
-          `${outType}：${tree_species} ${quantity}株`,
-        );
-        db.prepare("UPDATE materials SET current_stock = current_stock - ? WHERE id = ?").run(
-          quantity,
-          material_id,
-        );
-        const after = db
-          .prepare("SELECT current_stock, safety_stock, name, unit FROM materials WHERE id = ?")
-          .get(material_id);
-        if (after.current_stock <= after.safety_stock) {
-          warnings.push({
-            material_id,
-            name: after.name,
-            current_stock: after.current_stock,
-            safety_stock: after.safety_stock,
-            unit: after.unit,
-          });
-        }
+          areaId: area_id,
+          outDate: plant_date,
+          operator: stock_operator || maintenance_team,
+          notes: `${outType}：${tree_species} ${quantity}株`,
+        });
+        if (warning) warnings.push(warning);
       }
       return { taskId, warnings };
     });
@@ -208,8 +182,8 @@ router.post("/:id/observations", (req, res) => {
         );
 
         if (allBelow) {
-          const dates = lastThree.map((r) =>
-            new Date(r.observation_date + "T00:00:00"),
+          const dates = lastThree.map(
+            (r) => new Date(r.observation_date + "T00:00:00"),
           );
           const months = new Set();
           dates.forEach((d) => months.add(d.getFullYear() * 12 + d.getMonth()));
@@ -232,9 +206,7 @@ router.post("/:id/observations", (req, res) => {
           const targetAlive = Math.ceil(
             (task.quantity * task.survival_threshold) / 100,
           );
-          const currentAlive = Math.ceil(
-            (task.quantity * survival_rate) / 100,
-          );
+          const currentAlive = Math.ceil((task.quantity * survival_rate) / 100);
           const shortfall = targetAlive - currentAlive;
           const replantQty = Math.max(
             shortfall,
@@ -314,17 +286,10 @@ router.delete("/:id", (req, res) => {
   if (!existing) return res.status(404).json({ error: "任务不存在" });
 
   const tx = db.transaction(() => {
-    const outs = db
-      .prepare("SELECT material_id, quantity FROM stock_out WHERE task_id = ?")
-      .all(req.params.id);
-    for (const o of outs) {
-      db.prepare("UPDATE materials SET current_stock = current_stock + ? WHERE id = ?").run(
-        o.quantity,
-        o.material_id,
-      );
-    }
-    db.prepare("DELETE FROM stock_out WHERE task_id = ?").run(req.params.id);
-    db.prepare("DELETE FROM survival_observations WHERE task_id = ?").run(req.params.id);
+    StockService.rollbackStockOutsByTaskId(req.params.id);
+    db.prepare("DELETE FROM survival_observations WHERE task_id = ?").run(
+      req.params.id,
+    );
     db.prepare("DELETE FROM restoration_tasks WHERE id = ?").run(req.params.id);
   });
   tx();
