@@ -180,80 +180,115 @@ router.post("/:id/observations", (req, res) => {
     return res.status(400).json({ error: "缺少必填字段" });
   }
 
-  const insertInfo = db
-    .prepare(
-      `
-    INSERT INTO survival_observations (task_id, observation_date, survival_rate, notes)
-    VALUES (?, ?, ?, ?)
-  `,
-    )
-    .run(req.params.id, observation_date, survival_rate, notes || "");
-
-  const recent = db
-    .prepare(
-      `
-    SELECT survival_rate FROM survival_observations
-    WHERE task_id = ? ORDER BY observation_date DESC LIMIT 3
-  `,
-    )
-    .all(req.params.id);
-
-  let triggerReplant = false;
-  if (recent.length >= 3) {
-    triggerReplant = recent.every(
-      (r) => r.survival_rate < task.survival_threshold,
-    );
-  }
-
-  let replantInfo = null;
-  if (triggerReplant) {
-    const existingReplant = db
-      .prepare(
-        `
-      SELECT * FROM restoration_tasks
-      WHERE parent_task_id = ? AND is_replant = 1 AND status != '已完成'
-    `,
-      )
-      .get(task.id);
-    if (!existingReplant) {
-      const targetAlive = Math.ceil(
-        (task.quantity * task.survival_threshold) / 100,
-      );
-      const currentAlive = Math.ceil((task.quantity * survival_rate) / 100);
-      const shortfall = targetAlive - currentAlive;
-      const replantQty = Math.max(shortfall, Math.ceil(task.quantity * 0.1));
-      const today = new Date().toISOString().slice(0, 10);
-      const info2 = db
+  try {
+    const result = db.transaction(() => {
+      const insertInfo = db
         .prepare(
           `
-        INSERT INTO restoration_tasks (area_id, tree_species, quantity, plant_date, maintenance_team, survival_threshold, parent_task_id, is_replant, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1, '进行中')
+        INSERT INTO survival_observations (task_id, observation_date, survival_rate, notes)
+        VALUES (?, ?, ?, ?)
       `,
         )
-        .run(
-          task.area_id,
-          task.tree_species,
-          replantQty,
-          today,
-          task.maintenance_team,
-          task.survival_threshold,
-          task.id,
+        .run(req.params.id, observation_date, survival_rate, notes || "");
+
+      const recentObs = db
+        .prepare(
+          `
+        SELECT observation_date, survival_rate FROM survival_observations
+        WHERE task_id = ? ORDER BY observation_date DESC
+      `,
+        )
+        .all(req.params.id);
+
+      let triggerReplant = false;
+      if (recentObs.length >= 3) {
+        const lastThree = recentObs.slice(0, 3);
+        const allBelow = lastThree.every(
+          (r) => r.survival_rate < task.survival_threshold,
         );
-      replantInfo = db
-        .prepare("SELECT * FROM restoration_tasks WHERE id = ?")
-        .get(info2.lastInsertRowid);
-    }
+
+        if (allBelow) {
+          const dates = lastThree.map((r) =>
+            new Date(r.observation_date + "T00:00:00"),
+          );
+          const months = new Set();
+          dates.forEach((d) => months.add(d.getFullYear() * 12 + d.getMonth()));
+          triggerReplant = months.size >= 3;
+        }
+      }
+
+      let replantInfo = null;
+      if (triggerReplant) {
+        const existingReplant = db
+          .prepare(
+            `
+          SELECT * FROM restoration_tasks
+          WHERE parent_task_id = ? AND is_replant = 1 AND status != '已完成'
+        `,
+          )
+          .get(task.id);
+
+        if (!existingReplant) {
+          const targetAlive = Math.ceil(
+            (task.quantity * task.survival_threshold) / 100,
+          );
+          const currentAlive = Math.ceil(
+            (task.quantity * survival_rate) / 100,
+          );
+          const shortfall = targetAlive - currentAlive;
+          const replantQty = Math.max(
+            shortfall,
+            Math.ceil(task.quantity * 0.1),
+          );
+          const today = new Date().toISOString().slice(0, 10);
+          const info2 = db
+            .prepare(
+              `
+            INSERT INTO restoration_tasks (area_id, tree_species, quantity, plant_date, maintenance_team, survival_threshold, parent_task_id, is_replant, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1, '进行中')
+          `,
+            )
+            .run(
+              task.area_id,
+              task.tree_species,
+              replantQty,
+              today,
+              task.maintenance_team,
+              task.survival_threshold,
+              task.id,
+            );
+          replantInfo = db
+            .prepare("SELECT * FROM restoration_tasks WHERE id = ?")
+            .get(info2.lastInsertRowid);
+
+          if (task.status !== "补植中") {
+            db.prepare(
+              "UPDATE restoration_tasks SET status = '补植中' WHERE id = ?",
+            ).run(task.id);
+          }
+        }
+      }
+
+      const obs = db
+        .prepare("SELECT * FROM survival_observations WHERE id = ?")
+        .get(insertInfo.lastInsertRowid);
+
+      return { obs, triggerReplant, replantInfo };
+    })();
+
+    const updatedTask = db
+      .prepare("SELECT * FROM restoration_tasks WHERE id = ?")
+      .get(req.params.id);
+
+    res.status(201).json({
+      observation: result.obs,
+      triggered_replant: result.triggerReplant,
+      replant_task: result.replantInfo,
+      parent_task_status: updatedTask.status,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
   }
-
-  const obs = db
-    .prepare("SELECT * FROM survival_observations WHERE id = ?")
-    .get(insertInfo.lastInsertRowid);
-
-  res.status(201).json({
-    observation: obs,
-    triggered_replant: triggerReplant,
-    replant_task: replantInfo,
-  });
 });
 
 router.put("/:id", (req, res) => {

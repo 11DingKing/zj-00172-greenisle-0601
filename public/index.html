@@ -1101,6 +1101,7 @@
         const map = {
           进行中: "tag-blue",
           观测中: "tag-orange",
+          补植中: "tag-red",
           已完成: "tag-green",
           待处理: "tag-red",
           已清理: "tag-gray",
@@ -1205,12 +1206,22 @@
         const areaStats = await api("/stats/areas");
         const bars = areaStats
           .map((a) => {
-            const rate = a.average_survival || 0;
-            const cls = rate >= 90 ? "" : rate >= 80 ? "warn" : "danger";
+            const rate = a.average_survival;
+            const displayRate =
+              rate === null || rate === undefined ? "-" : rate + "%";
+            const widthRate = rate === null || rate === undefined ? 0 : rate;
+            const cls =
+              rate === null || rate === undefined
+                ? ""
+                : rate >= 90
+                  ? ""
+                  : rate >= 80
+                    ? "warn"
+                    : "danger";
             return `
       <div class="bar-row">
         <div class="bar-label" title="${a.name}">${a.name.length > 9 ? a.name.slice(0, 9) + "…" : a.name}</div>
-        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${rate}%"></div><div class="bar-text">${rate ? rate + "%" : "-"}</div></div>
+        <div class="bar-track"><div class="bar-fill ${cls}" style="width:${widthRate}%"></div><div class="bar-text">${displayRate}</div></div>
       </div>
     `;
           })
@@ -1472,9 +1483,14 @@
       }
 
       async function updateTaskStatus(id, current) {
-        const statuses = ["进行中", "观测中", "已完成"];
-        const next =
-          statuses[(statuses.indexOf(current) + 1) % statuses.length];
+        const statuses = ["进行中", "观测中", "补植中", "已完成"];
+        const currentIdx = statuses.indexOf(current);
+        let next;
+        if (currentIdx === -1) {
+          next = statuses[0];
+        } else {
+          next = statuses[(currentIdx + 1) % statuses.length];
+        }
         if (!confirm(`将任务状态从"${current}"改为"${next}"？`)) return;
         await api("/tasks/" + id, { method: "PUT", body: { status: next } });
         loadTasks();
@@ -1945,12 +1961,15 @@
       <tbody>
         ${areaStats
           .map((a) => {
+            const rate = a.average_survival;
             const rateCls =
-              a.average_survival >= 90
-                ? "tag-green"
-                : a.average_survival >= 80
-                  ? "tag-orange"
-                  : "tag-red";
+              rate === null || rate === undefined
+                ? "tag-gray"
+                : rate >= 90
+                  ? "tag-green"
+                  : rate >= 80
+                    ? "tag-orange"
+                    : "tag-red";
             const covCls =
               a.replant_coverage === null || a.replant_coverage === 0
                 ? "tag-green"
@@ -1964,7 +1983,7 @@
             <td>${a.original_tasks}个 · ${a.original_planted.toLocaleString()}株</td>
             <td>${a.replant_tasks}个 · ${a.replant_planted.toLocaleString()}株</td>
             <td>${a.replant_coverage !== null ? `<span class="tag ${covCls}">${a.replant_coverage}%</span>` : "-"}</td>
-            <td>${a.average_survival !== null ? `<span class="tag ${rateCls}">${a.average_survival}%</span>` : "-"}</td>
+            <td>${rate !== null && rate !== undefined ? `<span class="tag ${rateCls}">${rate}%</span>` : "-"}</td>
             <td>${a.operation_count}次</td>
             <td>${c.seedling_qty || 0}株</td>
             <td>${c.fertilizer_qty || 0}kg</td>
