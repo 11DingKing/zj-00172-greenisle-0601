@@ -13,6 +13,7 @@ app.use("/api/maintenance", require("./routes/maintenance"));
 app.use("/api/typhoon", require("./routes/typhoon"));
 app.use("/api/stats", require("./routes/stats"));
 app.use("/api/inventory", require("./routes/inventory"));
+app.use("/api/pest", require("./routes/pest"));
 
 app.get("/api", (req, res) => {
   res.json({
@@ -25,6 +26,7 @@ app.get("/api", (req, res) => {
       typhoon: "/api/typhoon",
       stats: "/api/stats/overview",
       inventory: "/api/inventory/stock",
+      pest: "/api/pest/records",
     },
   });
 });

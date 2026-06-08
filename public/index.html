@@ -397,6 +397,7 @@
       <button data-page="maintenance">🛠️ 养护作业</button>
       <button data-page="inventory">📦 物料库存</button>
       <button data-page="typhoon">🌀 台风损毁</button>
+      <button data-page="pest">🐛 病虫害防控</button>
       <button data-page="warnings">⚠️ 预警监控</button>
     </div>
 
@@ -652,6 +653,175 @@
             </thead>
             <tbody id="damagesTable"></tbody>
           </table>
+        </div>
+      </div>
+
+      <div class="page" id="page-pest">
+        <div class="stat-cards" id="pestStatCards"></div>
+
+        <div class="tabs" style="margin-top: 0">
+          <button class="active" onclick="switchPestTab('records', this)">
+            🐛 病虫害记录
+          </button>
+          <button onclick="switchPestTab('epidemics', this)">
+            🚨 疫情联防
+          </button>
+          <button onclick="switchPestTab('patrol', this)">🔍 巡查频次</button>
+          <button onclick="switchPestTab('peststats', this)">
+            📊 防控统计
+          </button>
+        </div>
+
+        <div class="tab-pane active" id="pestTab-records">
+          <div class="section">
+            <h2>
+              病虫害发现记录
+              <button class="btn" onclick="openPestRecordModal()">
+                + 登记发现
+              </button>
+            </h2>
+            <div style="margin-bottom: 12px">
+              <select
+                id="pestFilterArea"
+                onchange="loadPestRecords()"
+                style="
+                  padding: 6px 10px;
+                  border-radius: 6px;
+                  border: 1px solid #d4e8d4;
+                  font-size: 13px;
+                "
+              >
+                <option value="">全部片区</option>
+              </select>
+              <select
+                id="pestFilterCat"
+                onchange="loadPestRecords()"
+                style="
+                  padding: 6px 10px;
+                  border-radius: 6px;
+                  border: 1px solid #d4e8d4;
+                  font-size: 13px;
+                  margin-left: 8px;
+                "
+              >
+                <option value="">全部类型</option>
+                <option>病害</option>
+                <option>虫害</option>
+              </select>
+              <select
+                id="pestFilterLevel"
+                onchange="loadPestRecords()"
+                style="
+                  padding: 6px 10px;
+                  border-radius: 6px;
+                  border: 1px solid #d4e8d4;
+                  font-size: 13px;
+                  margin-left: 8px;
+                "
+              >
+                <option value="">全部等级</option>
+                <option>轻微</option>
+                <option>一般</option>
+                <option>严重</option>
+                <option>特大</option>
+              </select>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>片区</th>
+                  <th>类型</th>
+                  <th>虫/病害</th>
+                  <th>危害等级</th>
+                  <th>受害面积(亩)</th>
+                  <th>发现人</th>
+                  <th>发现日期</th>
+                  <th>疫情状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="pestRecordsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pestTab-epidemics">
+          <div class="section">
+            <h2>疫情联防事件</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>原发片区</th>
+                  <th>虫/病害</th>
+                  <th>危害等级</th>
+                  <th>触发时间</th>
+                  <th>联防片区</th>
+                  <th>状态</th>
+                  <th>复查进度</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="epidemicTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pestTab-patrol">
+          <div class="section">
+            <h2>各片区巡查频次设置</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>片区</th>
+                  <th>常规频次</th>
+                  <th>当前频次</th>
+                  <th>加密状态</th>
+                  <th>加密截止</th>
+                  <th>关联疫情</th>
+                </tr>
+              </thead>
+              <tbody id="patrolTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="pestTab-peststats">
+          <div class="section">
+            <h2>各片区病虫害统计</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>片区</th>
+                  <th>病虫害发生次数</th>
+                  <th>疫情涉及次数</th>
+                  <th>当前活跃疫情</th>
+                  <th>每次平均联防片区数</th>
+                </tr>
+              </thead>
+              <tbody id="pestByAreaTable"></tbody>
+            </table>
+          </div>
+          <div class="section">
+            <h2>疫情处置周期明细</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>疫情ID</th>
+                  <th>片区</th>
+                  <th>病虫害</th>
+                  <th>触发时间</th>
+                  <th>状态</th>
+                  <th>解除时间</th>
+                  <th>历时(天)</th>
+                  <th>联防片区</th>
+                  <th>复查次数</th>
+                </tr>
+              </thead>
+              <tbody id="epidemicSummaryTable"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -936,6 +1106,157 @@
       </div>
     </div>
 
+    <div class="modal" id="pestRecordModal">
+      <div class="modal-content">
+        <h3>登记病虫害发现</h3>
+        <div class="form-group">
+          <label>受害片区</label>
+          <select id="pestRecordArea"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>类型</label>
+            <select id="pestRecordCategory">
+              <option>虫害</option>
+              <option>病害</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>危害等级</label>
+            <select id="pestRecordLevel">
+              <option>轻微</option>
+              <option>一般</option>
+              <option>严重</option>
+              <option>特大</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>虫/病害名称</label>
+          <input id="pestRecordSpecies" placeholder="如：松梢螟、立枯病" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>受害面积（亩）</label>
+            <input type="number" id="pestRecordAreaSize" step="0.1" value="0" />
+          </div>
+          <div class="form-group">
+            <label>发现日期</label>
+            <input type="date" id="pestRecordDate" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>巡查人/养护队</label>
+          <input id="pestRecordDiscoverer" placeholder="如：海鹰养护队" />
+        </div>
+        <div class="form-group">
+          <label>情况描述</label>
+          <textarea
+            id="pestRecordDesc"
+            rows="3"
+            placeholder="描述危害情况"
+          ></textarea>
+        </div>
+        <div class="warnings" id="pestLevelWarn" style="display: none">
+          <h3>⚠️ 高危害等级提醒</h3>
+          <ul>
+            <li>等级为「严重」或「特大」时，系统将自动触发疫情联防：</li>
+            <li>· 自动为受害片区和相邻片区创建联防作业任务</li>
+            <li>· 相关片区巡查频次将加密至每2天一次，持续60天</li>
+          </ul>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('pestRecordModal')"
+          >
+            取消
+          </button>
+          <button class="btn" onclick="savePestRecord()">登记</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="epidemicDetailModal">
+      <div class="modal-content" style="min-width: 680px">
+        <h3 id="epidemicDetailTitle">疫情详情</h3>
+        <div id="epidemicDetailContent"></div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('epidemicDetailModal')"
+          >
+            关闭
+          </button>
+          <button
+            class="btn"
+            id="epidemicReviewBtn"
+            onclick="openEpidemicReviewModal()"
+          >
+            + 登记复查
+          </button>
+          <button
+            class="btn btn-warning"
+            id="epidemicLiftBtn"
+            onclick="manualLiftEpidemic()"
+          >
+            手动解除疫情
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="epidemicReviewModal">
+      <div class="modal-content">
+        <h3>疫情复查登记</h3>
+        <input type="hidden" id="epidemicReviewId" />
+        <div id="epidemicReviewInfo" style="margin-bottom: 14px"></div>
+        <div class="form-group">
+          <label>复查片区</label>
+          <select id="epidemicReviewArea"></select>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>复查日期</label>
+            <input type="date" id="epidemicReviewDate" />
+          </div>
+          <div class="form-group">
+            <label>复查人</label>
+            <input id="epidemicReviewer" placeholder="如：海鹰养护队" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>是否发现复发</label>
+          <select id="epidemicReviewRecurrence">
+            <option value="0">未发现复发（无危害迹象）</option>
+            <option value="1">发现复发（仍有危害）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>复查备注</label>
+          <textarea id="epidemicReviewNotes" rows="2"></textarea>
+        </div>
+        <div class="warnings">
+          <h3>📋 疫情解除规则</h3>
+          <ul>
+            <li>
+              所有联防片区需<strong>连续2次复查均无复发</strong>，系统才会自动解除疫情
+            </li>
+            <li>期间任一复查发现复发，连续计数将清零重新计算</li>
+          </ul>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="btn btn-secondary"
+            onclick="closeModal('epidemicReviewModal')"
+          >
+            取消
+          </button>
+          <button class="btn" onclick="submitEpidemicReview()">提交复查</button>
+        </div>
+      </div>
+    </div>
+
     <div class="modal" id="materialModal">
       <div class="modal-content">
         <h3 id="materialModalTitle">新增物料</h3>
@@ -1143,6 +1464,7 @@
             .classList.add("active");
           if (btn.dataset.page === "warnings") loadWarnings();
           if (btn.dataset.page === "inventory") loadInventory();
+          if (btn.dataset.page === "pest") loadPestPage();
         });
       });
 
@@ -1188,6 +1510,7 @@
     <div class="item">栽种 ${d.total_planted.toLocaleString()}株</div>
     <div class="item">物料 ${d.total_materials}种</div>
     <div class="item" style="background:rgba(255,77,79,0.3);">库存预警 ${d.low_stock_count}</div>
+    <div class="item" style="background:rgba(255,77,79,0.3);">🐛 活跃疫情 ${d.active_epidemics || 0}</div>
   `;
       }
 
@@ -1200,6 +1523,8 @@
     <div class="stat-card"><div class="label">养护作业次数</div><div class="value">${d.total_operations}</div></div>
     <div class="stat-card"><div class="label">物料种类</div><div class="value">${d.total_materials}</div></div>
     <div class="stat-card warn"><div class="label">损毁记录总数</div><div class="value">${d.total_damages}</div></div>
+    <div class="stat-card warn"><div class="label">🐛 病虫害记录</div><div class="value">${d.total_pest_records || 0}</div></div>
+    <div class="stat-card danger"><div class="label">🚨 活跃疫情</div><div class="value">${d.active_epidemics || 0}</div></div>
     <div class="stat-card danger"><div class="label">库存预警物料</div><div class="value">${d.low_stock_count}</div></div>
   `;
 
@@ -1994,6 +2319,414 @@
       </tbody>
     </table>
   `;
+      }
+
+      let _currentEpidemicId = null;
+
+      function hazardTag(level) {
+        const map = {
+          轻微: "tag-green",
+          一般: "tag-blue",
+          严重: "tag-orange",
+          特大: "tag-red",
+        };
+        return `<span class="tag ${map[level] || "tag-gray"}">${level}</span>`;
+      }
+
+      function switchPestTab(tab, btn) {
+        document
+          .querySelectorAll("#page-pest .tabs button")
+          .forEach((b) => b.classList.remove("active"));
+        document
+          .querySelectorAll("#page-pest .tab-pane")
+          .forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("pestTab-" + tab).classList.add("active");
+        if (tab === "records") loadPestRecords();
+        if (tab === "epidemics") loadEpidemics();
+        if (tab === "patrol") loadPatrolSettings();
+        if (tab === "peststats") loadPestStats();
+      }
+
+      async function loadPestPage() {
+        const d = await api("/pest/stats/overview");
+        const avgText =
+          d.average_lift_days !== null ? d.average_lift_days + " 天" : "-";
+        document.getElementById("pestStatCards").innerHTML = `
+          <div class="stat-card"><div class="label">病虫害发现总数</div><div class="value">${d.total_records}</div></div>
+          <div class="stat-card warn"><div class="label">活跃疫情</div><div class="value">${d.active_epidemics}</div></div>
+          <div class="stat-card"><div class="label">已解除疫情</div><div class="value">${d.lifted_epidemics}</div></div>
+          <div class="stat-card"><div class="label">疫情平均解除周期</div><div class="value">${avgText}</div></div>
+        `;
+        loadPestRecords();
+      }
+
+      async function loadPestRecords() {
+        let url = "/pest/records";
+        const params = [];
+        const fa = document.getElementById("pestFilterArea").value;
+        const fc = document.getElementById("pestFilterCat").value;
+        const fl = document.getElementById("pestFilterLevel").value;
+        if (fa) params.push("area_id=" + fa);
+        if (fc) params.push("category=" + encodeURIComponent(fc));
+        if (fl) params.push("hazard_level=" + encodeURIComponent(fl));
+        if (params.length) url += "?" + params.join("&");
+        const records = await api(url);
+
+        const sel = document.getElementById("pestFilterArea");
+        if (sel.options.length <= 1) {
+          const areas = await api("/areas");
+          areas.forEach((a) => {
+            const o = document.createElement("option");
+            o.value = a.id;
+            o.textContent = a.name;
+            sel.appendChild(o);
+          });
+        }
+
+        document.getElementById("pestRecordsTable").innerHTML = records.length
+          ? records
+              .map((r) => {
+                const epidemicTag = r.has_epidemic
+                  ? r.epidemic && r.epidemic.status === "已解除"
+                    ? '<span class="tag tag-gray">已解除</span>'
+                    : '<span class="tag tag-red">🚨 联防中</span>'
+                  : '<span class="tag tag-gray">-</span>';
+                return `<tr>
+                <td>${r.id}</td>
+                <td>${r.area_name}</td>
+                <td><span class="tag ${r.category === "虫害" ? "tag-orange" : "tag-blue"}">${r.category}</span></td>
+                <td>${r.species_name}</td>
+                <td>${hazardTag(r.hazard_level)}</td>
+                <td>${r.affected_area || 0}</td>
+                <td>${r.discoverer}</td>
+                <td>${r.discover_date}</td>
+                <td>${epidemicTag}</td>
+                <td>${r.has_epidemic ? `<button class="btn btn-sm" onclick="viewEpidemicDetail(${r.epidemic_id})">查看疫情</button>` : "-"}</td>
+              </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="10" class="empty">暂无记录</td></tr>`;
+      }
+
+      function openPestRecordModal() {
+        document.getElementById("pestRecordArea").innerHTML = "";
+        api("/areas").then((areas) => {
+          areas.forEach((a) => {
+            const o = document.createElement("option");
+            o.value = a.id;
+            o.textContent = a.name;
+            document.getElementById("pestRecordArea").appendChild(o);
+          });
+        });
+        document.getElementById("pestRecordDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        document.getElementById("pestRecordSpecies").value = "";
+        document.getElementById("pestRecordDiscoverer").value = "";
+        document.getElementById("pestRecordDesc").value = "";
+        document.getElementById("pestRecordAreaSize").value = "0";
+        document.getElementById("pestLevelWarn").style.display = "none";
+        openModal("pestRecordModal");
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const levelSel = document.getElementById("pestRecordLevel");
+        if (levelSel) {
+          levelSel.addEventListener("change", (e) => {
+            document.getElementById("pestLevelWarn").style.display =
+              e.target.value === "严重" || e.target.value === "特大"
+                ? "block"
+                : "none";
+          });
+        }
+      });
+
+      async function savePestRecord() {
+        const body = {
+          area_id: parseInt(document.getElementById("pestRecordArea").value),
+          category: document.getElementById("pestRecordCategory").value,
+          species_name: document
+            .getElementById("pestRecordSpecies")
+            .value.trim(),
+          hazard_level: document.getElementById("pestRecordLevel").value,
+          discoverer: document
+            .getElementById("pestRecordDiscoverer")
+            .value.trim(),
+          discover_date: document.getElementById("pestRecordDate").value,
+          affected_area:
+            parseFloat(document.getElementById("pestRecordAreaSize").value) ||
+            0,
+          description: document.getElementById("pestRecordDesc").value.trim(),
+        };
+        if (!body.species_name || !body.discoverer)
+          return alert("请填写虫/病害名称和发现人");
+        const res = await api("/pest/records", { method: "POST", body });
+        if (res.error) return alert("保存失败：" + res.error);
+
+        let msg = "病虫害记录已登记";
+        if (res.epidemic) {
+          msg += `\n🚨 已自动触发疫情联防（ID:#${res.epidemic.id}）：\n`;
+          msg += `  · 已为 ${res.epidemic.operations.length} 个片区创建联防作业任务\n`;
+          msg += `  · 相关片区巡查频次已加密至每2天一次，持续60天`;
+        }
+        alert(msg);
+        closeModal("pestRecordModal");
+        loadPestPage();
+        loadDashboard();
+        loadHeader();
+        loadMaintenance();
+      }
+
+      async function loadEpidemics() {
+        const epidemics = await api("/pest/epidemics");
+        document.getElementById("epidemicTable").innerHTML = epidemics.length
+          ? epidemics
+              .map((e) => {
+                const coveredNames = (e.covered_areas || [])
+                  .map((c) => c.name)
+                  .join("、");
+                const progress = `${e.consecutive_clean_reviews}/2`;
+                const statusTag =
+                  e.status === "已解除"
+                    ? '<span class="tag tag-green">已解除</span>'
+                    : '<span class="tag tag-red">🚨 联防中</span>';
+                return `<tr>
+                <td>#${e.id}</td>
+                <td>${e.area_name}</td>
+                <td>${e.pest_species}</td>
+                <td>${hazardTag(e.hazard_level)}</td>
+                <td>${e.triggered_at}</td>
+                <td>${coveredNames || "-"}</td>
+                <td>${statusTag}</td>
+                <td>${e.status === "联防中" ? `<span class="tag ${e.consecutive_clean_reviews >= 1 ? "tag-blue" : "tag-gray"}">${progress} 次无复发</span>` : "-"}</td>
+                <td><button class="btn btn-sm" onclick="viewEpidemicDetail(${e.id})">详情</button></td>
+              </tr>`;
+              })
+              .join("")
+          : `<tr><td colspan="9" class="empty">暂无疫情事件</td></tr>`;
+      }
+
+      async function viewEpidemicDetail(epidemicId) {
+        _currentEpidemicId = epidemicId;
+        const e = await api("/pest/epidemics/" + epidemicId);
+        document.getElementById("epidemicDetailTitle").textContent =
+          `疫情详情 #${e.id} - ${e.pest_species}（${e.area_name}）`;
+
+        const statusTag =
+          e.status === "已解除"
+            ? '<span class="tag tag-green">已解除</span>'
+            : '<span class="tag tag-red">🚨 联防中</span>';
+
+        let operationsHtml = "";
+        if (e.operations && e.operations.length > 0) {
+          operationsHtml = `<table style="margin-top:10px;">
+            <thead><tr><th>片区</th><th>类型</th><th>是否原发区</th><th>作业日期</th><th>用工</th><th>用料</th><th>备注</th></tr></thead>
+            <tbody>${e.operations
+              .map(
+                (op) => `<tr>
+              <td>${op.area_name}</td>
+              <td><span class="tag tag-orange">${op.operation_type}</span></td>
+              <td>${op.is_source_area ? '<span class="tag tag-red">是</span>' : '<span class="tag tag-gray">否</span>'}</td>
+              <td>${op.operation_date}</td>
+              <td>${op.labor_count}人</td>
+              <td>${op.materials || "-"}</td>
+              <td>${op.notes || "-"}</td>
+            </tr>`,
+              )
+              .join("")}</tbody></table>`;
+        }
+
+        let reviewsHtml = "";
+        if (e.reviews && e.reviews.length > 0) {
+          reviewsHtml = `<table style="margin-top:10px;">
+            <thead><tr><th>片区</th><th>复查日期</th><th>复查人</th><th>是否复发</th><th>备注</th></tr></thead>
+            <tbody>${e.reviews
+              .map(
+                (r) => `<tr>
+              <td>${r.area_name}</td>
+              <td>${r.review_date}</td>
+              <td>${r.reviewer}</td>
+              <td>${
+                r.has_recurrence
+                  ? '<span class="tag tag-red">复发</span>'
+                  : '<span class="tag tag-green">无复发</span>'
+              }</td>
+              <td>${r.notes || "-"}</td>
+            </tr>`,
+              )
+              .join("")}</tbody></table>`;
+        } else {
+          reviewsHtml =
+            '<div class="empty" style="padding:15px 0;">暂无复查记录</div>';
+        }
+
+        document.getElementById("epidemicDetailContent").innerHTML = `
+          <div class="detail-row"><div class="k">疫情状态</div><div class="v">${statusTag}</div></div>
+          <div class="detail-row"><div class="k">危害等级</div><div class="v">${hazardTag(e.hazard_level)}</div></div>
+          <div class="detail-row"><div class="k">触发时间</div><div class="v">${e.triggered_at}</div></div>
+          <div class="detail-row"><div class="k">解除时间</div><div class="v">${e.lifted_at || "-"}</div></div>
+          <div class="detail-row"><div class="k">连续无复发复查</div><div class="v"><b>${e.consecutive_clean_reviews}</b> / 2 次</div></div>
+          <div class="detail-row"><div class="k">原发情况描述</div><div class="v">${e.source_description || "-"}</div></div>
+
+          <div style="margin-top:16px;"><b style="font-size:14px;color:#1e5631;">联防作业任务：</b>${operationsHtml}</div>
+          <div style="margin-top:16px;"><b style="font-size:14px;color:#1e5631;">复查记录：</b>${reviewsHtml}</div>
+        `;
+
+        document.getElementById("epidemicReviewBtn").style.display =
+          e.status === "联防中" ? "" : "none";
+        document.getElementById("epidemicLiftBtn").style.display =
+          e.status === "联防中" ? "" : "none";
+
+        openModal("epidemicDetailModal");
+      }
+
+      async function openEpidemicReviewModal() {
+        if (!_currentEpidemicId) return;
+        const e = await api("/pest/epidemics/" + _currentEpidemicId);
+        document.getElementById("epidemicReviewId").value = _currentEpidemicId;
+        document.getElementById("epidemicReviewInfo").innerHTML = `
+          <div class="detail-row"><div class="k">疫情ID</div><div class="v">#${e.id} - ${e.pest_species}</div></div>
+          <div class="detail-row"><div class="k">当前进度</div><div class="v">已连续 <b>${e.consecutive_clean_reviews}</b> 次无复发，需 2 次</div></div>
+        `;
+        const areaSel = document.getElementById("epidemicReviewArea");
+        areaSel.innerHTML = "";
+        const coveredIds = e.covered_area_ids || [];
+        for (const aid of coveredIds) {
+          const area = await api("/areas/" + aid);
+          const o = document.createElement("option");
+          o.value = area.id;
+          o.textContent = area.name;
+          areaSel.appendChild(o);
+        }
+        document.getElementById("epidemicReviewDate").value = new Date()
+          .toISOString()
+          .slice(0, 10);
+        document.getElementById("epidemicReviewer").value = "";
+        document.getElementById("epidemicReviewNotes").value = "";
+        document.getElementById("epidemicReviewRecurrence").value = "0";
+        closeModal("epidemicDetailModal");
+        openModal("epidemicReviewModal");
+      }
+
+      async function submitEpidemicReview() {
+        const epidemicId = document.getElementById("epidemicReviewId").value;
+        const body = {
+          area_id: parseInt(
+            document.getElementById("epidemicReviewArea").value,
+          ),
+          reviewer: document.getElementById("epidemicReviewer").value.trim(),
+          review_date: document.getElementById("epidemicReviewDate").value,
+          has_recurrence:
+            parseInt(
+              document.getElementById("epidemicReviewRecurrence").value,
+            ) === 1,
+          notes: document.getElementById("epidemicReviewNotes").value.trim(),
+        };
+        if (!body.reviewer) return alert("请填写复查人");
+
+        const res = await api(`/pest/epidemics/${epidemicId}/reviews`, {
+          method: "POST",
+          body,
+        });
+        if (res.error) return alert("提交失败：" + res.error);
+
+        let msg = "复查已记录";
+        if (res.lifted) {
+          msg += "\n✅ 所有片区连续2次复查均无复发，疫情已自动解除！";
+          msg += "\n  · 所有相关片区巡查频次已恢复正常";
+        } else if (body.has_recurrence) {
+          msg += "\n⚠️ 发现复发，连续无复发计数已清零，需重新开始计算";
+        } else {
+          msg += `\n当前连续无复发进度：${res.consecutive_clean_reviews}/2`;
+        }
+        alert(msg);
+        closeModal("epidemicReviewModal");
+        loadPestPage();
+        loadEpidemics();
+        loadHeader();
+      }
+
+      async function manualLiftEpidemic() {
+        if (!_currentEpidemicId) return;
+        if (!confirm("确定手动解除该疫情？解除后巡查频次将恢复正常。")) return;
+        const res = await api(`/pest/epidemics/${_currentEpidemicId}/lift`, {
+          method: "PUT",
+        });
+        if (res.error) return alert("操作失败：" + res.error);
+        alert("✅ " + res.message);
+        closeModal("epidemicDetailModal");
+        loadPestPage();
+        loadEpidemics();
+        loadHeader();
+      }
+
+      async function loadPatrolSettings() {
+        const settings = await api("/pest/patrol/areas");
+        document.getElementById("patrolTable").innerHTML = settings
+          .map((s) => {
+            const enhancedTag = s.is_enhanced
+              ? '<span class="tag tag-red">🔴 加密中</span>'
+              : '<span class="tag tag-green">正常</span>';
+            const epidemicList = (s.active_epidemics || [])
+              .map((e) => `#${e.id} ${e.pest_species}（${e.hazard_level}）`)
+              .join("、");
+            return `<tr>
+            <td><b>${s.area_name}</b></td>
+            <td>每 ${s.normal_frequency_days} 天</td>
+            <td><b>每 ${s.current_frequency_days} 天</b></td>
+            <td>${enhancedTag}</td>
+            <td>${s.enhanced_until || "-"}</td>
+            <td>${epidemicList || "-"}</td>
+          </tr>`;
+          })
+          .join("");
+      }
+
+      async function loadPestStats() {
+        const [byArea, summary] = await Promise.all([
+          api("/pest/stats/by-area"),
+          api("/pest/stats/epidemic-summary"),
+        ]);
+
+        document.getElementById("pestByAreaTable").innerHTML = byArea
+          .map(
+            (a) => `<tr>
+          <td><b>${a.area_name}</b></td>
+          <td>${a.pest_disease_count} 次</td>
+          <td>${a.epidemic_involvement_count} 次</td>
+          <td>${
+            a.active_epidemic_count > 0
+              ? `<span class="tag tag-red">${a.active_epidemic_count} 个</span>`
+              : '<span class="tag tag-green">无</span>'
+          }</td>
+          <td>${a.avg_covered_areas_per_outbreak} 个</td>
+        </tr>`,
+          )
+          .join("");
+
+        document.getElementById("epidemicSummaryTable").innerHTML =
+          summary.length
+            ? summary
+                .map((e) => {
+                  const statusTag =
+                    e.status === "已解除"
+                      ? '<span class="tag tag-green">已解除</span>'
+                      : '<span class="tag tag-red">联防中</span>';
+                  return `<tr>
+                <td>#${e.id}</td>
+                <td>${e.area_name}</td>
+                <td>${e.pest_species}</td>
+                <td>${e.triggered_at}</td>
+                <td>${statusTag}</td>
+                <td>${e.lifted_at || "-"}</td>
+                <td>${e.lift_days !== null ? e.lift_days + " 天" : "-"}</td>
+                <td>${e.covered_areas} 个</td>
+                <td>${e.review_count} 次</td>
+              </tr>`;
+                })
+                .join("")
+            : `<tr><td colspan="9" class="empty">暂无疫情处置记录</td></tr>`;
       }
 
       (async function init() {

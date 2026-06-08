@@ -22,12 +22,34 @@ router.get("/overview", (req, res) => {
     )
     .get().c;
 
-  const totalMaterials = db.prepare("SELECT COUNT(*) as c FROM materials").get().c;
-  const lowStockCount = db
-    .prepare("SELECT COUNT(*) as c FROM materials WHERE current_stock <= safety_stock")
+  const totalMaterials = db
+    .prepare("SELECT COUNT(*) as c FROM materials")
     .get().c;
-  const totalStockIn = db.prepare("SELECT COALESCE(SUM(quantity),0) as s FROM stock_in").get().s;
-  const totalStockOut = db.prepare("SELECT COALESCE(SUM(quantity),0) as s FROM stock_out").get().s;
+  const lowStockCount = db
+    .prepare(
+      "SELECT COUNT(*) as c FROM materials WHERE current_stock <= safety_stock",
+    )
+    .get().c;
+  const totalStockIn = db
+    .prepare("SELECT COALESCE(SUM(quantity),0) as s FROM stock_in")
+    .get().s;
+  const totalStockOut = db
+    .prepare("SELECT COALESCE(SUM(quantity),0) as s FROM stock_out")
+    .get().s;
+
+  const totalPestRecords = db
+    .prepare("SELECT COUNT(*) as c FROM pest_disease_records")
+    .get().c;
+  const activeEpidemics = db
+    .prepare(
+      "SELECT COUNT(*) as c FROM epidemic_events WHERE status = '联防中'",
+    )
+    .get().c;
+  const liftedEpidemics = db
+    .prepare(
+      "SELECT COUNT(*) as c FROM epidemic_events WHERE status = '已解除'",
+    )
+    .get().c;
 
   res.json({
     total_areas: totalAreas,
@@ -40,6 +62,9 @@ router.get("/overview", (req, res) => {
     low_stock_count: lowStockCount,
     total_stock_in: totalStockIn,
     total_stock_out: totalStockOut,
+    total_pest_records: totalPestRecords,
+    active_epidemics: activeEpidemics,
+    lifted_epidemics: liftedEpidemics,
   });
 });
 

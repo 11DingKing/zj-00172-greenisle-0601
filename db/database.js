@@ -111,6 +111,84 @@ db.exec(`
     FOREIGN KEY (task_id) REFERENCES restoration_tasks(id),
     FOREIGN KEY (area_id) REFERENCES areas(id)
   );
+
+  CREATE TABLE IF NOT EXISTS area_neighbors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    area_id INTEGER NOT NULL,
+    neighbor_area_id INTEGER NOT NULL,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (area_id) REFERENCES areas(id),
+    FOREIGN KEY (neighbor_area_id) REFERENCES areas(id),
+    UNIQUE(area_id, neighbor_area_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS pest_disease_records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    area_id INTEGER NOT NULL,
+    category TEXT NOT NULL,
+    species_name TEXT NOT NULL,
+    hazard_level TEXT NOT NULL,
+    discoverer TEXT NOT NULL,
+    discover_date TEXT NOT NULL,
+    affected_area REAL DEFAULT 0,
+    description TEXT,
+    epidemic_id INTEGER,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (area_id) REFERENCES areas(id),
+    FOREIGN KEY (epidemic_id) REFERENCES epidemic_events(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS epidemic_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source_record_id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    pest_category TEXT NOT NULL,
+    species_name TEXT NOT NULL,
+    hazard_level TEXT NOT NULL,
+    triggered_at TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT '联防中',
+    lifted_at TEXT,
+    consecutive_clean_reviews INTEGER NOT NULL DEFAULT 0,
+    last_review_date TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (source_record_id) REFERENCES pest_disease_records(id),
+    FOREIGN KEY (area_id) REFERENCES areas(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS epidemic_operations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    epidemic_id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    operation_id INTEGER NOT NULL,
+    is_source_area INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (epidemic_id) REFERENCES epidemic_events(id),
+    FOREIGN KEY (area_id) REFERENCES areas(id),
+    FOREIGN KEY (operation_id) REFERENCES maintenance_operations(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS epidemic_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    epidemic_id INTEGER NOT NULL,
+    area_id INTEGER NOT NULL,
+    reviewer TEXT NOT NULL,
+    review_date TEXT NOT NULL,
+    has_recurrence INTEGER NOT NULL DEFAULT 0,
+    notes TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (epidemic_id) REFERENCES epidemic_events(id),
+    FOREIGN KEY (area_id) REFERENCES areas(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS area_patrol_settings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    area_id INTEGER NOT NULL UNIQUE,
+    normal_frequency_days INTEGER NOT NULL DEFAULT 7,
+    enhanced_frequency_days INTEGER,
+    enhanced_until TEXT,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (area_id) REFERENCES areas(id)
+  );
 `);
 
 const areaCount = db.prepare("SELECT COUNT(*) as c FROM areas").get().c;
@@ -571,6 +649,205 @@ if (areaCount === 0) {
     }
   });
   tx8();
+
+  const insertNeighbor = db.prepare(
+    "INSERT OR IGNORE INTO area_neighbors (area_id, neighbor_area_id) VALUES (?, ?)",
+  );
+  const neighbors = [
+    [1, 5],
+    [5, 1],
+    [1, 6],
+    [6, 1],
+    [1, 4],
+    [4, 1],
+    [2, 7],
+    [7, 2],
+    [2, 8],
+    [8, 2],
+    [2, 5],
+    [5, 2],
+    [3, 7],
+    [7, 3],
+    [3, 8],
+    [8, 3],
+    [4, 6],
+    [6, 4],
+    [5, 6],
+    [6, 5],
+    [5, 8],
+    [8, 5],
+    [5, 7],
+    [7, 5],
+    [7, 8],
+    [8, 7],
+  ];
+  const tx9 = db.transaction(() => {
+    for (const n of neighbors) {
+      insertNeighbor.run(areaIds[n[0] - 1], areaIds[n[1] - 1]);
+    }
+  });
+  tx9();
+
+  const insertPatrolSetting = db.prepare(
+    "INSERT INTO area_patrol_settings (area_id, normal_frequency_days) VALUES (?, ?)",
+  );
+  const tx10 = db.transaction(() => {
+    for (const aid of areaIds) {
+      insertPatrolSetting.run(aid, 7);
+    }
+  });
+  tx10();
+
+  const insertPestRecord = db.prepare(
+    `INSERT INTO pest_disease_records
+     (area_id, category, species_name, hazard_level, discoverer, discover_date, affected_area, description)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const pestRecords = [
+    [
+      2,
+      "虫害",
+      "松梢螟",
+      "一般",
+      "海鹰养护队",
+      "2026-03-15",
+      5.2,
+      "西湾岭湿地松发现松梢螟危害，新梢枯褐",
+    ],
+    [
+      3,
+      "虫害",
+      "红树林蟹",
+      "轻微",
+      "蓝海守护队",
+      "2026-03-28",
+      2.1,
+      "北屿背风区秋茄根部发现蟹类啃食",
+    ],
+    [
+      4,
+      "病害",
+      "立枯病",
+      "一般",
+      "海鹰养护队",
+      "2026-04-20",
+      3.8,
+      "南滩风口带木麻黄幼苗立枯病",
+    ],
+    [
+      7,
+      "虫害",
+      "蚜虫",
+      "轻微",
+      "长青作业组",
+      "2026-05-05",
+      1.5,
+      "西北谷地盘黄槿发现蚜虫",
+    ],
+    [
+      1,
+      "虫害",
+      "木麻黄毒蛾",
+      "严重",
+      "海鹰养护队",
+      "2026-05-25",
+      12.6,
+      "东岬坡木麻黄大面积发现毒蛾幼虫，危害严重",
+    ],
+  ];
+  const pestRecordIds = [];
+  const tx11 = db.transaction(() => {
+    for (const pr of pestRecords) {
+      const info = insertPestRecord.run(
+        areaIds[pr[0] - 1],
+        pr[1],
+        pr[2],
+        pr[3],
+        pr[4],
+        pr[5],
+        pr[6],
+        pr[7],
+      );
+      pestRecordIds.push(info.lastInsertRowid);
+    }
+  });
+  tx11();
+
+  const insertEpidemic = db.prepare(
+    `INSERT INTO epidemic_events
+     (source_record_id, area_id, pest_category, species_name, hazard_level, triggered_at, status, consecutive_clean_reviews, last_review_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const epidemicInfo = insertEpidemic.run(
+    pestRecordIds[4],
+    areaIds[0],
+    "虫害",
+    "木麻黄毒蛾",
+    "严重",
+    "2026-05-25 14:30:00",
+    "联防中",
+    0,
+    null,
+  );
+  const epidemicId = epidemicInfo.lastInsertRowid;
+  db.prepare(
+    "UPDATE pest_disease_records SET epidemic_id = ? WHERE id = ?",
+  ).run(epidemicId, pestRecordIds[4]);
+
+  db.prepare(
+    `UPDATE area_patrol_settings SET enhanced_frequency_days = 2, enhanced_until = ? WHERE area_id IN (?, ?, ?)`,
+  ).run("2026-07-25", areaIds[0], areaIds[3], areaIds[4]);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const insertEpidemicOpLink = db.prepare(
+    "INSERT INTO epidemic_operations (epidemic_id, area_id, operation_id, is_source_area) VALUES (?, ?, ?, ?)",
+  );
+  const insertEpidemicOpRec = db.prepare(
+    `INSERT INTO maintenance_operations (area_id, operation_type, labor_count, materials, operation_date, notes)
+     VALUES (?, '病虫害防治', ?, ?, ?, ?)`,
+  );
+  const epidemicOps = [
+    [
+      1,
+      6,
+      "杀虫剂25L、喷雾器3台",
+      today + " 联防作业：木麻黄毒蛾防治（原发区）",
+      1,
+    ],
+    [
+      5,
+      4,
+      "杀虫剂15L、喷雾器2台",
+      today + " 联防作业：预防性喷药（相邻中脊台地）",
+      0,
+    ],
+    [
+      4,
+      3,
+      "杀虫剂20L、喷雾器2台",
+      today + " 联防作业：预防性喷药（相邻南滩风口带）",
+      0,
+    ],
+    [6, 2, "生物制剂10L", today + " 联防作业：预防性喷药（相邻东南岬角）", 0],
+  ];
+  const tx12 = db.transaction(() => {
+    for (const eo of epidemicOps) {
+      const opInfo = insertEpidemicOpRec.run(
+        areaIds[eo[0] - 1],
+        eo[1],
+        eo[2],
+        today,
+        eo[3],
+      );
+      insertEpidemicOpLink.run(
+        epidemicId,
+        areaIds[eo[0] - 1],
+        opInfo.lastInsertRowid,
+        eo[4],
+      );
+    }
+  });
+  tx12();
 }
 
 module.exports = db;
